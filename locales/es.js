@@ -284,3 +284,11 @@ Object.assign(globalThis.TallerLocales.es,{"Estas medidas no corresponden a una 
 Object.assign(globalThis.TallerLocales.es,{"Fuera del rango verificado": "Fuera del rango verificado", "Geometría verificada": "Geometría verificada", "Las medidas actuales están fuera del rango verificado. Comprueba solapas y encajes con una muestra antes de fabricar.": "Las medidas actuales están fuera del rango verificado. Comprueba solapas y encajes con una muestra antes de fabricar.", "El plano coincide con las capturas de referencia en el rango verificado. Revisa el armado físico antes de fabricar.": "El plano coincide con las capturas de referencia en el rango verificado. Revisa el armado físico antes de fabricar."});
 Object.assign(globalThis.TallerLocales.es,{"Caja para baraja": "Caja para baraja", "Solo cartón blanco de 0,5 mm; no hay geometría para otros materiales o espesores.": "Solo cartón blanco de 0,5 mm; no hay geometría para otros materiales o espesores."});
 Object.assign(globalThis.TallerLocales.es,{"Caja con apertura trasera": "Caja con apertura trasera"});
+
+Object.assign(globalThis.TallerLocales.es,{"No hay espacio para las solapas laterales.": "No hay espacio para las solapas laterales."});
+
+Object.assign(globalThis.TallerLocales.es,{"La altura no puede superar un tercio de la longitud.": "La altura no puede superar un tercio de la longitud."});
+
+Object.assign(globalThis.TallerLocales.es,{"Fondo encajable experimental. Comprueba el cierre con una muestra física.": "Fondo encajable experimental. Comprueba el cierre con una muestra física."});
+
+Object.assign(globalThis.TallerLocales.es,{"Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar.": "Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar."});

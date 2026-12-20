@@ -21,7 +21,12 @@
     const direct=grid(blankWidth,blankHeight,false),rotated=grid(blankHeight,blankWidth,true);
     return rotated.count>direct.count?rotated:direct;
   }
+  const cardMailer=model=>model.id==='150010'&&model.engine==='compiled';
   function extents(model,dims){
+    if(longBase(model,dims)){
+      const {totalX,totalY}=longLockSize(model,dims);
+      return [totalX,totalY];
+    }
     if(model.engine==='pillow187000')return [dims.L+dims.H,(dims.W>=100?18:15)+2*dims.W];
     if(model.engine==='compiled'){const layer=buildCompiled(model,dims);return [layer.totalX,layer.totalY];}
     if(model.engine==='panel188060')return [135.5+2*dims.L,2*dims.W+dims.H];
@@ -39,6 +44,7 @@
     const L=Number(dims.L),W=Number(dims.W),H=Number(dims.H);
     if(!(L>0&&W>0&&H>0))throw Error(I18n.t("Introduce dimensiones positivas y válidas."));
     if(H>=W)throw Error(I18n.t("La altura debe ser menor que la anchura en esta caja almohada."));
+    if(3*H>L+1e-7)throw Error(I18n.t("La altura no puede superar un tercio de la longitud."));
     const x0=H/2,xl=x0,xr=x0+L;
     const y0=W>=100?18:15;
     const R=(W*W+H*H)/(4*H),a=R-H/2;
@@ -291,6 +297,98 @@
     }
     return layer;
   }
+  // The affine sample covers the short base only. Other stock profiles are fixed captures.
+  const snapLock = model => model.id==='102010' && model.engine==='affine';
+  const longBase = (model,dims) => snapLock(model) && dims.L>=2*dims.W;
+  function longLockSize(model,{L,W,H}){
+    const glue=model.layer.faces.find(f=>f.name==='HL').w;
+    const tuck=L>=200?25:L>130?20:L>=100?15:L>=60?13:10;
+    const tongue=Math.min(22,Math.floor(W/5)+4);
+    const depth=W/2+tongue;
+    const bottom=tuck+W-.75+H;
+    return {glue,tuck,tongue,depth,bottom,totalX:glue+2*(L+W)-.5,totalY:bottom+depth};
+  }
+
+  function buildLongLock(model,dims){
+    const {L,W,H}=dims;
+    const {glue:g,tuck:c,tongue:k,depth,bottom:b,totalX:x4,totalY:end}=longLockSize(model,dims);
+    const double=5*L>=11*W-1e-7;
+    const x1=g+L,x2=x1+W,x3=x2+L,top=b-H,y=top+.5;
+    const line=(x,y)=>({mtd:'L',x,y});
+    const move=(x,y)=>({mtd:'M',x,y});
+    const arc=(x,y,r,dir=1)=>({mtd:'A',x,y,rx:r,ry:r,ang:0,arc:0,dir});
+    const close=p=>({mtd:'Z',x:p.x,y:p.y});
+    const start=p=>move(p.x,p.y);
+    const face=(name,x,y,w,h,path)=>({name,x,y,w,h,dlist:[start(path[0]),...path.slice(1),close(path[0])],holes:null});
+    const fold=(name,a,b)=>({name,x1:a.x,y1:a.y,x2:b.x,y2:b.y});
+    const rad=Math.PI/180;
+    const corner=Math.round(c/2),lip=Math.min(8,Math.floor(L/4));
+    const lid=[move(g,y),line(g,c-.75),line(g+.5,c-.75),line(g+.5,corner),
+      arc(g+.5+corner,0,corner),line(x1-.5-corner,0),arc(x1-.5,corner,corner),
+      line(x1-.5,c-.75),line(x1,c-.75),line(x1,top)];
+    const slots=[move(g+.5,c-.75),line(g+lip-.5,c-.75),arc(g+lip,c-.25,.5),line(g+lip,c+.5),
+      move(x1-.5,c-.75),line(x1-lip+.5,c-.75),arc(x1-lip,c-.25,.5,0),line(x1-lip,c+.5)];
+
+    // Mirrored dust flaps. Keep the inclined sides tangent to the rounded ends.
+    const dust=Math.round((Math.ceil(W)+c)/2),dr=Math.min(Math.round(dust/4),W/6);
+    const rise=Math.min(6,W/6),tip=y-dust,ay=tip+dr*(1-Math.sin(13*rad));
+    const ax=3.3+(y-rise-3-ay)*Math.tan(13*rad),offset=ax+dr*Math.cos(13*rad);
+    if(offset>=W-5 || ay>=y-rise-3 || W<g+.5)throw Error(I18n.t("No hay espacio para las solapas laterales."));
+    const right=[arc(x1+1.0653311931,y,.65,0),arc(x1+1.1857233774,y-.1318961248,.65,0),
+      line(x1+3.5,y-3.5),line(x1+4.5,tip),line(x2-offset,tip),arc(x2-ax,ay,dr),
+      line(x2-3.3,y-rise-3),line(x2-.3,y-rise),line(x2-.3,y)];
+    const left=[line(x3+.3,y),line(x3+.3,y-rise),line(x3+3.3,y-rise-3),line(x3+ax,ay),
+      arc(x3+offset,tip,dr),line(x4-4.5,tip),line(x4-3.5,y-3.5),line(x4,y)];
+
+    // M is the receiving span. Divide it into two equal sockets and a
+    // central bridge. Each mating tab is 0.5 mm narrower than its socket.
+    const margin=Math.floor(W-.5)/2,span=L-2*margin;
+    const socket=double?Math.round(span/3):span;
+    const r=Math.min(Math.round(k/4),(socket-.5)/3,margin/3);
+    const neck=end-k,shoulder=b+margin;
+    const sideY=end-r*(1+Math.sin(15*rad));
+    const run=(sideY-shoulder)*Math.tan(15*rad);
+    const inset=run-r*Math.cos(15*rad);
+    const edge=x3+W/2;
+    const outer=[line(x4,b),line(edge,shoulder),line(edge+run,sideY),
+      arc(edge+inset,end,r),line(x3+.5,end),line(x3+.5,b+.3),arc(x3+.4,b,.5,0),arc(x3,b-.2,.5,0)];
+    const inner=[arc(x2-.5,b+.3,.5,0),line(x2-.5,end),line(x2-W/2-inset,end),
+      arc(x2-W/2-run,sideY,r),line(x2-W/2,shoulder),line(x1+.407,b)];
+    const tab=(a,z)=>[line(a,neck),line(a,end-r),arc(a-r,end,r),line(z+r,end),arc(z,end-r,r),line(z,neck)];
+    const notch=(a,z)=>[line(a+r,end),arc(a,end-r,r),line(a,neck),line(z,neck),line(z,end-r),arc(z-r,end,r)];
+    const frontR=x3-margin-.25,frontL=x2+margin+.25;
+    const backR=x1-margin,backL=g+margin;
+    const tabs=double?[...tab(frontR,frontR-socket+.5),...tab(frontL+socket-.5,frontL)]:tab(frontR,frontL);
+    const sockets=double?[...notch(backR,backR-socket),...notch(backL+socket,backL)]:notch(backR,backL);
+    const front=[arc(x3-.356,b-.051,.5,0),line(x3-.406,b),...tabs,line(x2+.406,b),
+      line(x2+.406,b),line(x2+.356,b-.051),arc(x2-.4,b,.5,0)];
+    const back=[line(x1+.407,b),line(x1+.354,b-.053),arc(x1-.4,b,.5,0),
+      arc(x1-.5,b+.3,.5,0),line(x1-.5,end),...sockets,line(g+.5,end),line(g+.5,b+.3),arc(g+.4,b,.5,0),arc(g,b-.2,.5,0)];
+    const bevel=g*Math.tan(15*rad);
+    const glue=[line(0,b-.2-bevel),line(0,y+bevel),line(g,y)];
+    const cuts=[...lid,...right,...left,...outer,...front,...inner,
+      ...back,...glue,close(lid[0]),...slots];
+    const base=point=>line(point,top);
+    const faces=[
+      face('H',g,top,L,H,[base(g),base(x1),line(x1,b-.2),arc(x1-.4,b,.5),line(g+.4,b),arc(g,b-.2,.5),line(g,y)]),
+      face('FR',x1,top,W,H,[base(x1),right[0],right.at(-1),line(x2,y),line(x2,b-.2),line(x2-.4,b),inner.at(-1)]),
+      face('F',x2,y,L,H,[line(x2,y),line(x3,y),outer.at(-1),front[0],front[1],front.at(-4),line(x2,b-.2)]),
+      face('FL',x3,y,W-.5,H,[line(x3,y),left.at(-1),outer[0],outer.at(-2),outer.at(-1)]),
+      face('HT2',g,c,L,W-.75,[base(g),lid[1],lid[2],slots[1],slots[2],line(g+lip,c),line(x1-lip,c),line(x1-lip,c-.25),arc(x1-lip+.5,c-.75,.5),lid[7],lid[8],lid[9]]),
+      face('HT1',g,0,L,c,[...lid.slice(2,8),slots[5],slots[6],line(x1-lip,c),line(g+lip,c),line(g+lip,c-.25),arc(g+lip-.5,c-.75,.5,0)]),
+      face('FRT',x1,tip,W,dust,right),face('FLT',x3,tip,W-.5,dust,left),
+      face('HL',0,y,g,b-y,[line(g,b-.2),...glue]),
+      face('FRB',x1,b,W,depth,[front.at(-1),...inner]),
+      face('FLB',x3,b,W-.5,depth,outer.slice(0,-1)),
+      face('HB',g,b,L,depth,back.slice(2,-1)),face('FB',x2,b,L,depth,[tabs.at(-1),front.at(-4),front[1],...tabs])
+    ];
+    const folds=[fold('H_HT2',base(g),base(x1)),fold('FR_H',base(x1),line(x1,b-.2)),
+      fold('H_HB',back[2],back.at(-2)),fold('H_HL',line(g,b-.2),lid[0]),fold('FR_FRT',right[0],right.at(-1)),
+      fold('F_FR',line(x2,y),line(x2,b-.2)),fold('FR_FRB',front.at(-1),inner.at(-1)),
+      fold('F_FL',line(x3,y),outer.at(-1)),fold('F_FB',front[1],front.at(-4)),fold('FL_FLT',left[0],left.at(-1)),
+      fold('FL_FLB',outer[0],outer.at(-2)),fold('HT2_HT1',line(g+lip,c),line(x1-lip,c))];
+    return {faces,cuts,folds,holes:[],thickness:.5,totalX:x4,totalY:end,lockTabs:double?2:1};
+  }
   function generate(model,dims,physical){
     if(physical&&model.materialCapability){
       const cap=model.materialCapability;
@@ -301,8 +399,8 @@
       if(model.bounds[axis]){const [min,max]=model.bounds[axis];if(value<min-1e-8||(max!=null&&value>max+1e-8))throw Error(`${{L:I18n.t("Longitud"),W:I18n.t("Anchura"),H:I18n.t("Altura")}[axis]}: ${max==null?`${I18n.t("mínimo")} `+min:min+'–'+max} mm.`);}
       else if(Math.abs(value-model.dims[axis])>1e-8)throw Error(I18n.t("Esta medida se conserva en su valor original."));
     }
-    if(model.id==='102010'&&dims.L>2*dims.W+1e-6)throw Error(I18n.t("Para este fondo, la longitud no puede superar el doble de la anchura (L ≤ 2W)."));
-    let layer=model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
+    const longLock=longBase(model,dims);
+    let layer=longLock?buildLongLock(model,dims):model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
     const rule=model.rule;
     if(model.engine==='derived')for(const [path,r] of Object.entries(rule.rules))assign(layer,path,r[0]+rule.axes.reduce((sum,axis,i)=>sum+r[i+1]*(dims[axis]-rule.base[i]),0));
     if(model.engine==='panels'){
@@ -326,13 +424,36 @@
       }
       transform(layer);layer.totalX=mx(model.layer.totalX);layer.totalY=my(model.layer.totalY);
     }
-    if(model.engine==='affine')for(const [path,r] of Object.entries(rule.rules))assign(layer,path,r.base+r.slopes_LWH.reduce((sum,s,i)=>sum+s*(dims['LWH'[i]]-rule.base[i]),0));
+    if(!longLock&&model.engine==='affine')for(const [path,r] of Object.entries(rule.rules))assign(layer,path,r.base+r.slopes_LWH.reduce((sum,s,i)=>sum+s*(dims['LWH'[i]]-rule.base[i]),0));
     if(model.engine==='features'){
       const vector=featureVector(rule,dims);
       for(const [path,coeffs] of Object.entries(rule.rules))assign(layer,path,coeffs.reduce((sum,c,i)=>sum+c*vector[i],0));
     }
     if(model.engine==='height')for(const [path,slope] of Object.entries(rule.slopes)){
       const parts=path.slice(1).split('/');let t=layer;for(const key of parts.slice(0,-1))t=t[key];t[parts.at(-1)]+=slope*(dims.H-rule.baseH);
+    }
+    // Only compare like topologies, up to the first closed contour.
+    if(cardMailer(model)||(snapLock(model)&&!longLock)){
+      for(let i=1;i<layer.cuts.length&&layer.cuts[i].mtd!=='Z';i++){
+        const c=layer.cuts[i],prev=layer.cuts[i-1],a=model.layer.cuts[i-1],b=model.layer.cuts[i];
+        if(c.mtd==='L'&&(c.x-prev.x)*(b.x-a.x)+(c.y-prev.y)*(b.y-a.y)<-1e-5)
+          throw Error(I18n.t("No hay espacio para las solapas laterales."));
+      }
+    }
+    if(cardMailer(model)){
+      // The fixed capture includes painted faces. Only its cut, fold and panel bounds are parametric.
+      if(Object.keys(model.dims).every(k=>dims[k]===model.dims[k]))layer=clone(model.layer);
+      else for(const face of layer.faces)delete face.dlist;
+      if([27,29,31,33,35].some(i=>layer.cuts[i].y-layer.cuts[i-1].y<.001)||
+         layer.faces.some(f=>f.w<=0||f.h<=0)||
+         layer.cuts.some(c=>c.mtd!=='Z'&&(c.x<-.001||c.y<-.001||c.x>layer.totalX+.001||c.y>layer.totalY+.001)))
+        throw Error(I18n.t("No hay espacio para las solapas laterales."));
+      layer.bleedCuts=layer.cuts.slice(0,layer.cuts.findIndex(c=>c.mtd==='Z')+1);
+    }
+    if(snapLock(model)){
+      if(layer.faces.some(f=>f.w<=0||f.h<=0)||dims.W<model.layer.faces.find(f=>f.name==='HL').w+.5)
+        throw Error(I18n.t("No hay espacio para las solapas laterales."));
+      if(longLock)layer.bleedCuts=layer.cuts.slice(0,layer.cuts.findIndex(c=>c.mtd==='Z')+1);
     }
     if(!Number.isFinite(layer.totalX)||!Number.isFinite(layer.totalY)||layer.totalX<=0||layer.totalY<=0)throw Error(I18n.t("Estas medidas no producen un plano válido."));
     if(model.materialWidthMm&&layer.totalX>model.materialWidthMm+1e-7)throw Error(`${I18n.t("El ancho del plano (")}${Number(layer.totalX.toFixed(3))} ${I18n.t("mm) supera el material de")} ${model.materialWidthMm} ${I18n.t("mm. Reduce longitud o anchura.")}`);
@@ -341,7 +462,14 @@
     return layer;
   }
   function fieldBounds(model,dims,axis){
-    const bounds=model.bounds[axis];if(!bounds)return null;
+    if(!model.bounds[axis])return null;
+    const bounds=[...model.bounds[axis]];
+    if(model.engine==='pillow187000'){
+      if(axis==='L')bounds[0]=Math.max(bounds[0],3*dims.H);
+      if(axis==='W')bounds[0]=Math.max(bounds[0],dims.H+.01);
+    }
+    if(axis==='W'&&(snapLock(model)||model.id==='10001006'&&model.engine==='compiled'))
+      bounds[0]=Math.max(bounds[0],model.layer.faces.find(f=>f.name==='HL').w+.5);
     // FEFCO 200010: the 1200 mm width is the hard material constraint.
     if(model.id==='200010'&&model.materialWidthMm&&(axis==='L'||axis==='W')){
       const rule=model.rule,total=rule.rules['/totalX'],i='LWH'.indexOf(axis),axes=['L','W','H'];
@@ -350,8 +478,21 @@
     }
     if(model.materialSheetMm&&extents(model,dims)){
       let cap=bounds[1]==null?Math.max(...model.materialSheetMm):Math.min(bounds[1],Math.max(...model.materialSheetMm));
-      if(model.engine==='pillow187000'&&axis==='H')cap=Math.min(cap,Math.max(bounds[0],dims.W-0.01));
-      if(model.id==='102010'&&axis==='L')cap=Math.min(cap,Math.max(bounds[0],2*dims.W));
+      if(model.engine==='pillow187000'&&axis==='H')cap=Math.min(cap,Math.min(dims.W-0.01,Math.floor(dims.L*100/3)/100));
+      if((snapLock(model)&&axis!=='H')||cardMailer(model)){
+        // Probe from the current valid size, since neither extreme is necessarily drawable.
+        const accepts=v=>{try{generate(model,{...dims,[axis]:v});return true;}catch{return false;}};
+        const edge=limit=>{
+          if(accepts(limit))return limit;
+          let good=dims[axis],bad=limit;
+          for(let i=0;i<20;i++){
+            const mid=(good+bad)/2;
+            if(accepts(mid))good=mid;else bad=mid;
+          }
+          return good;
+        };
+        return [Math.min(dims[axis],Math.ceil(edge(bounds[0])*100)/100),Math.max(dims[axis],Math.floor(edge(cap)*100)/100)];
+      }
       const capDims={...dims,[axis]:cap};
       const [capX,capY]=extents(model,capDims);
       if(sheetFit(capX,capY,model.materialSheetMm))return [bounds[0],cap];

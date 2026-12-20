@@ -284,3 +284,11 @@ Object.assign(globalThis.TallerLocales.en,{"Estas medidas no corresponden a una 
 Object.assign(globalThis.TallerLocales.en,{"Fuera del rango verificado": "Outside the verified range", "Geometría verificada": "Verified geometry", "Las medidas actuales están fuera del rango verificado. Comprueba solapas y encajes con una muestra antes de fabricar.": "The current dimensions are outside the verified range. Check flaps and joints with a sample before production.", "El plano coincide con las capturas de referencia en el rango verificado. Revisa el armado físico antes de fabricar.": "The dieline matches the reference captures within the verified range. Check physical assembly before production."});
 Object.assign(globalThis.TallerLocales.en,{"Caja para baraja": "Playing card box", "Solo cartón blanco de 0,5 mm; no hay geometría para otros materiales o espesores.": "White paperboard 0.5 mm only; no geometry for other materials or thicknesses."});
 Object.assign(globalThis.TallerLocales.en,{"Caja con apertura trasera": "Back-opening box"});
+
+Object.assign(globalThis.TallerLocales.en,{"No hay espacio para las solapas laterales.": "There is not enough room for the side flaps."});
+
+Object.assign(globalThis.TallerLocales.en,{"La altura no puede superar un tercio de la longitud.": "Height cannot exceed one third of the length."});
+
+Object.assign(globalThis.TallerLocales.en,{"Fondo encajable experimental. Comprueba el cierre con una muestra física.": "Experimental snap-lock bottom. Check the closure with a physical sample."});
+
+Object.assign(globalThis.TallerLocales.en,{"Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar.": "Experimental 0.42 mm paperboard profile. Check the fit before production."});
