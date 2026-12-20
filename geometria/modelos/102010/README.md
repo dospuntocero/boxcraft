@@ -27,7 +27,7 @@ El generador conserva una opción experimental `--height`, entre 161.1 y 190.5 m
 
 El editor usa un ajuste afín por coordenada, `reglas-lwh.json`, calculado con seis capturas de la topología de **80 cortes** (base, L/W, H y combinaciones). La geometría base se reproduce exactamente; el error máximo en el resto de muestras es **1,82 mm** (campo `/cuts/39/y`). L, W y H son editables.
 
-La restricción es **L ≤ 2W**. El ajuste no cubre el cambio estructural del fondo: con L=139.7 y W=60.6 el servidor devuelve 92 cortes (12 comandos extra en HB/FB), mientras que con W=76.2 vuelve a 80. Esa segunda topología no se reconstruyó y el editor la rechaza con un mensaje explícito. El pliego de 1.000 × 700 mm se comprueba antes de aceptar el cambio.
+En cartón blanco de 0,5 mm, el editor conserva el ajuste afín para L < 2W. Desde L = 2W construye el fondo desde los pliegues. El encaje pasa de una a dos lengüetas cuando 5L ≥ 11W. Con 100 × 46 mm hay 80 comandos de corte y con 100 × 45 mm hay 92. La muestra de 139,7 × 60,6 × 161,1 mm mide 416,1 × 287,25 mm desplegada con solapa de 16 mm. El pliego admite giro y mide 1000 × 700 mm. El editor rechaza los bordes invertidos y los paneles de pegado insuficientes. La geometría es experimental y requiere prueba física.
 
 Se verificó en el editor local el paso a **130 × 70 × 161.1 mm**, con plano de 415,5 × 300,75 mm y las tres medidas editables. El cambio se aplica con Tab/blur en Pacdora; con Enter el servidor actualiza el proyecto pero el lienzo puede quedar en la medida anterior.
 

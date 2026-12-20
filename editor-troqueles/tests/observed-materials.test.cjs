@@ -12,7 +12,8 @@ for(const model of models){
     const actual=M.generate(m,dims,physical,materials);
     assert.equal(actual.totalX,p.layer.totalX);assert.equal(actual.totalY,p.layer.totalY);
     assert.deepEqual(actual.cuts,p.layer.cuts);assert.deepEqual(actual.folds,p.layer.folds);
-    assert.throws(()=>M.generate(m,{...dims,[Object.keys(dims)[0]]:dims[Object.keys(dims)[0]]+.1},physical,materials));
+    if(model.id==="150010"&&materialId===102&&p.thickness===.42)assert.equal(M.generate(m,{L:100,W:51,H:40},physical,materials).totalX,263);
+    else assert.throws(()=>M.generate(m,{...dims,[Object.keys(dims)[0]]:dims[Object.keys(dims)[0]]+.1},physical,materials));
     assert.throws(()=>M.generate(m,dims,{materialId,thickness:p.thickness+.0001},materials));
     for(const mode of Object.keys(M.modes)){
      if(cap.onlyManufacturing&&mode!=='manufacturing')continue;

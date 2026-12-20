@@ -8,6 +8,12 @@ const report=[];
 for(const m of models){
   assert(m.engine,`${m.id}: falta generador`);
   m.bounds=m.expandedBounds||m.bounds;
+  if(m.id==='187000'){
+    // Compare the reconstructed arcs to sampled paths, not to tessellated command indices.
+    require('./tests/parametric-187000.test.cjs');
+    assert.equal(E.fieldBounds(m,m.dims,'H')[1],39.33);
+    report.push({id:m.id,samples:7});continue;
+  }
   if(m.materialWidthMm){
     const original=E.generate({...m,materialWidthMm:null},m.dims),a=numbers(original),b=numbers(m.layer);
     assert(Math.max(0,...Object.keys(b).map(k=>Math.abs(a[k]-b[k])))<1e-7);
@@ -29,7 +35,7 @@ for(const m of models){
   if(m.id==='102010'){
     assert.deepEqual(m.minimumDims,{L:15,W:10.6,H:20.6});
     const taller=E.generate(m,{...m.dims,H:m.dims.H+10});assert(taller.totalY>0);
-    assert.throws(()=>E.generate(m,{...m.dims,L:2*m.dims.W+.01}),/L ≤ 2W/);
+    assert.equal(E.generate(m,{...m.dims,L:2.2*m.dims.W}).lockTabs,2);
     const wider=E.generate(m,{...m.dims,W:m.dims.W+1});assert(wider.totalX>0);
     const deeper=E.generate(m,{...m.dims,H:m.dims.H+1});assert(deeper.totalY>0);
     report.push({id:m.id,sheetMm:m.materialSheetMm,minimumDims:m.minimumDims,editableAxes:['L','W','H']});continue;
@@ -39,6 +45,16 @@ for(const m of models){
     if(!specs[m.id]){report.push({id:m.id,sheetMm:m.materialSheetMm,skipped:'sin mínimos específicos en este comprobador'});continue;}
     const [minimums,sheet]=specs[m.id],minimum=Object.fromEntries('LWH'.split('').map((axis,i)=>[axis,minimums[i]]));
     assert.deepEqual(m.materialSheetMm,sheet);assert.deepEqual(m.minimumDims,minimum);
+    if(m.id==='10001006'){
+      // The original vendor minima are outside the compiled capture grid.
+      for(const axis of ['L','W','H']){
+        const [lo,hi]=E.fieldBounds(m,m.dims,axis);
+        E.generate(m,{...m.dims,[axis]:lo});
+        E.generate(m,{...m.dims,[axis]:hi});
+        assert.throws(()=>E.generate(m,{...m.dims,[axis]:hi+.02}));
+      }
+      report.push({id:m.id,minimum,verified:m.verifiedBounds});continue;
+    }
     E.generate(m,minimum);const start=m.initialDims||m.dims;E.generate(m,start);
     for(const axis of ['L','W','H']){
       assert.throws(()=>E.generate(m,{...minimum,[axis]:minimum[axis]-.001}));

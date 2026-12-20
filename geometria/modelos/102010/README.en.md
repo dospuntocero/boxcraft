@@ -29,7 +29,7 @@ The generator retains an experimental `--height` option, between 161.1 and 190.5
 
 The editor uses a per-coordinate affine fit, `reglas-lwh.json`, computed from six captures of the **80-cut** topology (base, L/W, H, and combinations). The base geometry is reproduced exactly; the maximum error on the remaining samples is **1.82 mm** (field `/cuts/39/y`). L, W, and H are editable.
 
-The constraint is **L ≤ 2W**. The fit does not cover the bottom structural change: at L=139.7 and W=60.6 the server returns 92 cuts (12 extra commands in HB/FB), while at W=76.2 it returns 80. That second topology was not reconstructed and the editor rejects it explicitly. The 1,000 × 700 mm sheet is checked before accepting a change.
+For 0.5 mm white board the editor retains the affine fit below L = 2W and constructs the bottom from the folds beyond that point. The lock switches from one to two tabs at 5L ≥ 11W. A 100 × 46 mm base has 80 cut commands and a 100 × 45 mm base has 92. The 139.7 × 60.6 × 161.1 mm sample unfolds to 416.1 × 287.25 mm with a 16 mm glue flap. Rotation is allowed on the 1000 × 700 mm sheet. The editor rejects reversed edges and undersized bonding panels. The geometry is experimental and needs a physical test.
 
 The local editor was verified at **130 × 70 × 161.1 mm**, with a 415.5 × 300.75 mm blank and all three fields editable. Pacdora commits with Tab/blur; with Enter the project updates but the canvas may keep the previous size.
 

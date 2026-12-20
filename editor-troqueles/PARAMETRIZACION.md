@@ -16,7 +16,7 @@ Solo se marca **verificado** un modelo cuyo motor reproduce exactamente las capt
 | 180370 | Experimental | 3 holdouts hasta 0,54 mm | Fórmulas de arcos y `D1/L1/L2/W1` |
 | 180320 | Experimental | 150 capturas; la mayoría de parámetros con fórmulas exactas | La geometría no es afín en esos parámetros en el barrido denso de L; falta el régimen no lineal |
 | 15030101 | Experimental | 3,88 mm; `enabled=false` | Topología pequeña y regla exacta grande |
-| 102010 | Experimental | 1,82 mm; solo topología 80 cortes | Topología 92 cortes y regla exacta |
+| 102010 | Experimental | 1,82 mm en ajuste afín de 80 cortes | Validación física de los fondos simple y doble |
 | 188060 | Experimental | L 0,70 mm | Muesca exacta y W/H independientes |
 
 En 10001006 se amplió el rango el 28/10/2026 a **L 30–100 / W 20–60** y el 09/11/2026 a **W 10,6–60**, para admitir cajas estrechas como 74 × 14 × 124 mm. Se añadieron 55 capturas (40 únicas nuevas) con sondas decimales en los bordes (`W = 10,6`, `14`, `20,5`, `29,5`, `30,5`; `L = 64,5`, `99,5`; `L + W = 125,25`). El motor local se recompiló con `geometria/modelos/10001006/compilar-reglas.py`.
@@ -42,7 +42,6 @@ Las diferencias anteriores incluyen todos los campos numéricos del plano, no so
 
 Los motores aún experimentales ofrecen adaptación de la geometría, pero no reproducen todos los ajustes automáticos y redondeos del servicio original. Se señalan en el catálogo y el panel de medidas. 187000, 366010, 10002003 y 10001006 ya están verificados digitalmente; el resto conserva rangos observados y advertencias. Se necesita una muestra física para confirmar el armado.
 
-Los dos modelos que ya eran editables mantienen sus reglas: 200010 y 102010 admiten L/W/H con L ≤ 2W. La caja sándwich conserva sus dos parámetros de origen y no introduce una altura ficticia. 102010 sigue pendiente de la topología de 92 cortes.
 
 ## Verificación local
 
@@ -79,7 +78,7 @@ Las medidas iniciales del editor para este material son 434 × 144 × 278 mm; la
 
 ## Pliego de la caja 102010
 
-Mínimos de referencia suministrados: L=15, W=10,6, H=20,6 mm; pliego 1.000 × 700 mm, admitiendo giro. Sigue activo únicamente el eje H: los cambios de L/W pueden modificar la topología del cierre snap-lock y no se dispone de una regla completa. Los mínimos de L/W se registran y muestran como referencia junto a los campos fijos, sin simular que son editables. Con L=120,6 y W=60,6 mm, la altura máxima para el pliego es 878,85 mm girando el plano. Se comprueban altura mínima, borde del pliego y rechazo de modificaciones de los ejes fijos.
+En cartón blanco de 0,5 mm, el editor conserva el ajuste afín para L < 2W. Desde L = 2W construye el fondo desde los pliegues. El encaje pasa de una a dos lengüetas cuando 5L ≥ 11W. Con 100 × 46 mm hay 80 comandos de corte y con 100 × 45 mm hay 92. La muestra de 139,7 × 60,6 × 161,1 mm mide 416,1 × 287,25 mm desplegada con solapa de 16 mm. El pliego admite giro y mide 1000 × 700 mm. El editor rechaza los bordes invertidos y los paneles de pegado insuficientes. La geometría es experimental y requiere prueba física.
 
 ## Límites adicionales de pliego
 
@@ -104,13 +103,12 @@ Se retiró la transformación por zonas: deformaba pestañas, ranuras y radios y
 
 Motor local `pillow187000`. Reconstruye corte, caras y pliegues con `x0 = H/2`, pestaña superior `y0 = 15` (18 mm para W ≥ 100), radio `R = (W²+H²)/(4H)` y muesca de cierre `rt = clamp(round((L+H)/25·2)/2, 6, 7,5)`. Extensión `totalX = L+H`, `totalY = 2W+y0`. Se validó contra 7 capturas del editor (error máximo 0,00007 mm en corte y 0,00003 mm en caras).
 
-Rango editable: L 20–323,33 mm, W 20–231 mm, H 6,67–200 mm, con H < W. Pliego 330 × 480 mm; el motor comprueba el ajuste y el editor calcula las cajas por pliego con sangría de 3 mm y giro. Queda **verificado digitalmente** con 7 capturas (ver `validacion-parametrica.json`). No se verificó una exportación DXF/PDF ni una muestra física; revisa el armado antes de fabricar.
+Rango editable: L 20–323,33 mm, W 20–231 mm, H 6,67–200 mm, con H < W y 3H ≤ L. Pliego 330 × 480 mm; el motor comprueba el ajuste y el editor calcula las cajas por pliego con sangría de 3 mm y giro. Queda **verificado digitalmente** con 7 capturas (ver `validacion-parametrica.json`). No se verificó una exportación DXF/PDF ni una muestra física; revisa el armado antes de fabricar.
 
 ## Caja con fondo encajable 102010
 
 Motor afín local para las tres medidas, ajustado con seis capturas de la topología de **80 cortes**. Error máximo observado: **1,82 mm** en los campos numéricos; la geometría base se reproduce exactamente. Los campos L, W y H son editables.
 
-La restricción es **L ≤ 2W**. Por encima de esa relación el servidor cambia el fondo de 80 a **92 cortes** (12 comandos extra en HB/FB); esa segunda topología no está reconstruida y el editor la rechaza. El pliego es 1.000 × 700 mm y el motor comprueba el encaje. El modelo queda marcado como experimental: no se validó una muestra física.
 
 ## Caja hexagonal 188060
 
@@ -135,3 +133,9 @@ Rango habilitado: **L 30–120, W 20–50, H 30–200 mm**; 19 holdouts y error 
 Modelo `PairBackopenForward` de 13 caras, 12 pliegues y 83 cortes, con plano inicial de 377,9 × 311,3 mm para 120,6 × 60,6 × 161,6 mm. Se capturaron 76 respuestas dentro del rango habilitado.
 
 Rango habilitado: **L 60–200, W 20–100, H 50–250 mm**; error máximo **1,93 × 10⁻¹² mm** con regímenes de anchura en 20, 21–29, 30 y > 30 mm. Material fijado a cartón blanco de 0,5 mm. Se añadió soporte de curvas `Q` en el visor y el sangrado. Integrada en `editor-troqueles` y probada en la interfaz hasta 200 × 100 × 250 mm.
+
+## Cotas y límites del editor
+
+Las cotas grises muestran el ancho y el alto del corte sin sangrado en la unidad activa. Las cotas azules editables conservan el modo de medida seleccionado. En 10001006 el ancho de manufactura parte de 13,5 mm para dejar 13 mm útiles de pegado. El editor conserva el rango verificado de largo y altura. En 187000 se exige H < W y 3H ≤ L.
+
+Para 150010 en cartulina 102 de 0,42 mm, N = redondear(0,4W) controla las alas y SW = redondear(0,2W) las ranuras. Con L = 100 y H = 40 mm el ancho de 50 mm invierte un tramo y se rechaza. A 51 mm el troquel mide 263 × 221,92 mm. El perfil experimental reconstruye corte, pliegues y sangrado. Las caras coloreadas solo existen en la captura original. Onda E de 1,5 mm conserva su propio motor.

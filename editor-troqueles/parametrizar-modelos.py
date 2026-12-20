@@ -34,7 +34,7 @@ def integrate():
             model['expandedBounds'] = model['referenceBounds'].copy()
             model['experimental'] = True
             model['method'] = 'Reconstrucción afín L/W/H sobre la topología de 80 cortes; error máximo 1,82 mm'
-            model['limits'] = 'L ≤ 2W: por encima cambia el fondo a 92 cortes y no está reconstruido. Sin validación física.'
+            model['limits'] = 'Fondo doble de 92 cortes desde 5L ≥ 11W. Sin validación física.'
         if code == '200010':
             # Width of the unfolded blank is the material constraint, not an arbitrary box maximum.
             minimums = {'L': 30, 'W': 24, 'H': 20.6}

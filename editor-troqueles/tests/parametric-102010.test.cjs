@@ -32,7 +32,18 @@ assert.ok(max < 1.9, `error afín ${max}`);
 const base = E.generate(model, { L: 120.6, W: 60.6, H: 161.1 });
 const original = flat(JSON.parse(fs.readFileSync(path.resolve(root, '..', 'geometria/modelos/102010/muestras/knife-00.json'))).data.layer.traditional);
 for (const [k, v] of Object.entries(flat(base))) assert.ok(Math.abs(v - original[k]) < 1e-9, `base ${k}`);
-assert.throws(() => E.generate(model, { L: 140, W: 60.6, H: 161.1 }), /L ≤ 2W/);
-const lb = E.fieldBounds(model, { L: 120.6, W: 60.6, H: 161.1 }, 'L');
-assert.ok(lb[1] <= 2 * 60.6 + 0.01, `L bound ${lb}`);
-console.log(`102010 OK · ${samples.length} muestras · error afín ${max.toFixed(4)} mm · L≤2W`);
+for(const [L,W,tabs] of [[100,50,1],[100,49,1],[100,46,1],[100,45,2],[131,60,1],[132,60,2],[220,100,2],[139.7,60.6,2]]){
+  const layer=E.generate(model,{L,W,H:161.1});
+  assert.equal(layer.lockTabs,tabs);
+  assert.equal(layer.cuts.length,tabs===2?92:80);
+  assert.equal(layer.folds.length,12);
+  assert.equal(layer.bleedCuts.at(-1).mtd,'Z');
+  assert.ok(layer.faces.every(f=>f.dlist.length>2));
+}
+const reference=E.generate(model,{L:139.7,W:60.6,H:161.1});
+assert.ok(Math.abs(reference.totalX-416.1)<1e-6);
+assert.equal(reference.totalY,287.25);
+assert.throws(()=>E.generate(model,{L:100,W:100,H:50}),/solapas/);
+assert.ok(E.fieldBounds(model,model.dims,'L')[1]>139.7);
+assert.ok(E.fieldBounds(model,{L:100,W:60,H:50},'W')[1]<100);
+console.log(`102010 OK · ${samples.length} muestras · error afín ${max.toFixed(4)} mm · 80 y 92 cortes`);

@@ -18,7 +18,7 @@ A model is marked **verified** only when its engine reproduces the reference cap
 | 180370 | Experimental | 3 holdouts up to 0.54 mm | Arc formulas and `D1/L1/L2/W1` |
 | 180320 | Experimental | 150 captures; most parameters with exact formulas | Geometry is not affine in those parameters across the dense L sweep; the non-linear regime remains |
 | 15030101 | Experimental | 3.88 mm; `enabled=false` | Small topology and exact large rule |
-| 102010 | Experimental | 1.82 mm; only 80-cut topology | 92-cut topology and exact rule |
+| 102010 | Experimental | 1.82 mm for the 80-cut affine fit | Physical validation of both bases |
 | 188060 | Experimental | L 0.70 mm | Exact notch and independent W/H |
 
 On 2026-11-13 the minimum height and length for 10002003 were lowered to **70 mm**. The dust flaps, up to 28 mm deep, leave at least 14 mm of clearance when folded (2 × 28 = 56 < 70). Twenty-nine captures were added (8 at H 70–75 and 21 at L 70–99), and `A` (`ceil((W − 1)/2)`) and the `AR` boundaries (35/43 mm for L < 100; 33/41 mm for L ≥ 100) were corrected. The `G` boundary was also corrected to **L + W ≥ 125.25 mm** (previously 129), which shifted the right-hand block by 3 mm between 126 and 129 mm.
@@ -42,7 +42,6 @@ These differences include every numeric field in the blank; they are not physica
 
 Engines that are still experimental adapt geometry but do not reproduce every automatic adjustment and rounding operation of the original service. They are marked in the catalog and dimension panel. 187000, 366010, 10002003 and 10001006 are digitally verified; the rest keep observed ranges and warnings. A physical sample is needed to confirm assembly.
 
-The two previously editable models retain their rules: 200010 and 102010 support L/W/H with L <= 2W. The sandwich box retains its two original parameters without introducing a fictitious height. 102010 still lacks the 92-cut topology.
 
 ## Local verification
 
@@ -79,7 +78,7 @@ Initial editor dimensions for this material are 434 × 144 × 278 mm; the origin
 
 ## Sheet size for box 102010
 
-Supplied reference minimums: L=15, W=10.6, H=20.6 mm; sheet 1,000 × 700 mm, rotation allowed. Only H remains active: L/W changes can alter snap-lock topology, and a complete rule is unavailable. L/W minimums are recorded and displayed as references next to fixed fields without pretending they are editable. At L=120.6 and W=60.6 mm, the maximum height fitting the sheet is 878.85 mm with the blank rotated. Minimum height, sheet boundary, and rejection of fixed-axis changes are checked.
+For 0.5 mm white board the editor retains the affine fit below L = 2W and constructs the bottom from the folds beyond that point. The lock switches from one to two tabs at 5L ≥ 11W. A 100 × 46 mm base has 80 cut commands and a 100 × 45 mm base has 92. The 139.7 × 60.6 × 161.1 mm sample unfolds to 416.1 × 287.25 mm with a 16 mm glue flap. Rotation is allowed on the 1000 × 700 mm sheet. The editor rejects reversed edges and undersized bonding panels. The geometry is experimental and needs a physical test.
 
 ## Additional sheet limits
 
@@ -92,3 +91,9 @@ Supplied reference minimums: L=15, W=10.6, H=20.6 mm; sheet 1,000 × 700 mm, rot
 | 10001006 | 15 × 10.6 × 15.6 | 1,000 × 700 |
 
 A 90° rotation is allowed. Field limits are recalculated from the other dimensions; the engine checks both blank dimensions before accepting changes. For 12109002, initial editor dimensions are 200 × 140 × 120 mm: the resulting 609.13 × 742.18 mm blank fits when rotated. Its original captured geometry remains separate because it does not fit the new sheet. These material limits replace arbitrary exploration ranges; they do not extend the validation of the geometric reconstruction.
+
+## Editor dimensions and limits
+
+Gray dimensions measure the cut without bleed in the active unit. Blue inputs retain the selected size mode. The 10001006 editor requires a manufacturing width of at least 13.5 mm to leave 13 mm for bonding. Verified length and height ranges remain in effect. The 187000 editor requires H < W and 3H ≤ L.
+
+For 150010 on 0.42 mm stock 102, N = round(0.4W) controls wings and SW = round(0.2W) controls slots. At L = 100 and H = 40 mm, a width of 50 mm reverses an edge and is rejected. At 51 mm the blank measures 263 × 221.92 mm. The experimental profile reconstructs cuts, folds and bleed. Colored faces are available only at the original capture size. The 1.5 mm E flute engine remains separate.
