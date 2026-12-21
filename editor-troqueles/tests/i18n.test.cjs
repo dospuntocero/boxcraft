@@ -9,7 +9,7 @@ function load(language='es-CL'){
 test('all UI keys and catalog display fields exist in both languages',()=>{
  const {ctx}=load(),{es,en}=ctx.TallerLocales;
  assert.deepEqual(Object.keys(es).sort(),Object.keys(en).sort());
- for(const file of ['app.js','engines.js','dimensions.js','materials.js','index.html']){
+ for(const file of ['app.js','fold-controls.js','engines.js','dimensions.js','materials.js','index.html']){
   const source=fs.readFileSync(path.join(dist,file),'utf8');
   for(const match of source.matchAll(/I18n\.t\(["']([^"']+)["']\)|data-i18n(?:-[\w-]+)?="([^"]+)"/g))assert.ok(Object.hasOwn(en,match[1]||match[2]),`${file}: ${match[1]||match[2]}`);
  }

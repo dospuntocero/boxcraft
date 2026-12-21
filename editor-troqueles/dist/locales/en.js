@@ -1,6 +1,17 @@
 globalThis.TallerLocales=globalThis.TallerLocales||{};
 globalThis.TallerLocales.en={
-  "14 modelos en tu biblioteca": "14 models in your library",
+  "Plano 2D": "2D plan",
+  "Armado 3D": "3D assembly",
+  "Vista 3D no disponible para estas medidas.": "3D preview unavailable for these dimensions.",
+  "Armado": "Assembly",
+  "Apertura": "Opening",
+  "Reproducir armado": "Play assembly",
+  "Pausar armado": "Pause assembly",
+  "Gira la caja arrastrando o con las flechas": "Rotate the box by dragging or using the arrow keys",
+  "Preparando vista 3D…": "Preparing 3D view…",
+  "Arrastra para girar · rueda para acercar": "Drag to rotate · scroll to zoom",
+  "No se pudo mostrar la vista 3D. Revisa que WebGL 2 esté disponible.": "3D preview unavailable. Check that WebGL 2 is enabled.",
+  "{count} modelos en tu biblioteca": "{count} models in your library",
   "Acercar": "Zoom in",
   "Ajustar al lienzo": "Fit to canvas",
   "Alejar": "Zoom out",
