@@ -80,7 +80,7 @@ function modelStatus(model){
 // The generated catalog may contain printed samples or a technical plan.
 const plainPreviews = new Set(['188060','366010','110060','102610']);
 function modelPreview(model) {
-  if (plainPreviews.has(model.id)) return `assets/model-previews/${model.id}.svg`;
+  if (plainPreviews.has(model.id)) return `assets/model-previews/${model.id}.svg?v=2`;
   return model.previewImage || `assets/${model.id}-caja.svg`;
 }
 function renderCatalog(){
