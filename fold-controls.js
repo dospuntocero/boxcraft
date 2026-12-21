@@ -1,0 +1,136 @@
+function createFoldControls(state, notify) {
+  const get = id => document.getElementById(id);
+  const area = document.querySelector('.canvas-area');
+  const canvas = get('foldScene');
+  const play = get('foldPlay');
+  const progress = get('foldProgress');
+  const lid = get('lidProgress');
+  const supports = id => ['150010', '200010', '10001006', '102010'].includes(id);
+  let active = false, model, viewer, loading, frame, start, drag;
+  let zoom = 1, yaw, pitch;
+
+  function draw() {
+    if (!active || !viewer) return;
+    try {
+      viewer.draw(state, +progress.value / 100, +lid.value / 100, yaw, pitch, zoom);
+    } catch (error) {
+      fail(error, true);
+    }
+  }
+  function fail(error, geometry = false) {
+    console.error(error);
+    setMode(false);
+    notify(geometry ? I18n.t('Vista 3D no disponible para estas medidas.') : I18n.t('No se pudo mostrar la vista 3D. Revisa que WebGL 2 esté disponible.'));
+  }
+  function setZoom(next) {
+    zoom = Math.max(.3, Math.min(4, next));
+    get('zoomLabel').textContent = Math.round(100 * zoom) + '%';
+    draw();
+  }
+  function fit() {
+    yaw = .62;
+    pitch = .47;
+    setZoom(1);
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    play.setAttribute('aria-pressed', 'false');
+    play.setAttribute('aria-label', I18n.t('Reproducir armado'));
+  }
+  function update() {
+    for (const input of [progress, lid]) input.nextElementSibling.value = input.value + '%';
+    draw();
+  }
+  function advance(time) {
+    start ??= time - progress.value * 35;
+    progress.value = Math.min(100, (time - start) / 35);
+    update();
+    if (active && +progress.value < 100) frame = requestAnimationFrame(advance);
+    else stop();
+  }
+  play.onclick = () => {
+    if (frame) return stop();
+    if (+progress.value === 100) progress.value = 0;
+    start = null;
+    play.setAttribute('aria-pressed', 'true');
+    play.setAttribute('aria-label', I18n.t('Pausar armado'));
+    frame = requestAnimationFrame(advance);
+  };
+  progress.oninput = () => { stop(); update(); };
+  lid.oninput = () => { stop(); progress.value = 100; update(); };
+
+  async function setMode(next) {
+    stop();
+    active = next && supports(model);
+    area.classList.toggle('is-folded', active);
+    get('flatView').setAttribute('aria-pressed', String(!active));
+    get('foldView').setAttribute('aria-pressed', String(active));
+    get('viewport').hidden = active;
+    get('foldStage').hidden = get('foldBar').hidden = !active;
+    document.querySelector('.rail-bottom span:last-child').textContent = active ? '3D' : '2D';
+    get('layerPanel').classList.remove('floating');
+    get('toggleLayers').setAttribute('aria-expanded', 'false');
+    if (!active) {
+      get('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
+      return;
+    }
+    if (!viewer) {
+      try {
+        loading ??= import('./fold-view.js?v=1').then(module => module.createViewer(canvas));
+        viewer = await loading;
+        get('foldLoading').hidden = true;
+      } catch (error) {
+        loading = null;
+        if (active) fail(error);
+        return;
+      }
+    }
+    if (active) setZoom(zoom);
+  }
+  get('flatView').onclick = () => setMode(false);
+  get('foldView').onclick = () => setMode(true);
+  function sync() {
+    const id = state.selected.id;
+    if (model !== id) {
+      model = id;
+      stop();
+      get('viewModes').hidden = !supports(id);
+      area.querySelector('.mode-badge').hidden = supports(id);
+      progress.value = 100;
+      lid.value = 0;
+      if (!supports(id)) setMode(false);
+      if (active) fit();
+      else { yaw = .62; pitch = .47; zoom = 1; }
+    }
+    update();
+  }
+  function rotate(dx, dy) {
+    yaw -= dx;
+    pitch = Math.max(-1.55, Math.min(1.55, pitch + dy));
+    draw();
+  }
+  canvas.onpointerdown = e => {
+    if (e.button || drag) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = e;
+  };
+  canvas.onpointermove = e => {
+    if (drag?.pointerId !== e.pointerId) return;
+    rotate((e.clientX - drag.clientX) * .01, (e.clientY - drag.clientY) * .01);
+    drag = e;
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
+  canvas.onkeydown = e => {
+    const move = {ArrowRight:[.15,0], ArrowLeft:[-.15,0], ArrowUp:[0,.15], ArrowDown:[0,-.15]}[e.key];
+    if (move) { e.preventDefault(); rotate(...move); }
+  };
+  canvas.addEventListener('wheel', e => {
+    if (matchMedia('(max-width: 760px)').matches) return;
+    e.preventDefault();
+    setZoom(zoom * Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * .0015));
+  }, {passive:false});
+  new ResizeObserver(draw).observe(canvas);
+  document.addEventListener('languagechange', stop);
+  return {sync, supports, fit, get active() { return active; }, zoom: factor => setZoom(zoom * factor)};
+}

@@ -1,0 +1,120 @@
+// Three.js r180, distributed locally under vendor/three/LICENSE.
+import * as T from './vendor/three/three.module.min.js';
+
+const vector = point => new T.Vector3(...point);
+
+// Use three widely spaced vertices as a rigid frame. Triangulation and edge
+// extrusion only run when the dieline changes, never while dragging the camera.
+function panelFrame(points, a, b) {
+  const origin = vector(points[0]);
+  const axis = vector(points[a]).sub(origin).normalize();
+  const normal = axis.clone().cross(vector(points[b]).sub(origin)).normalize();
+  const up = normal.clone().cross(axis);
+  return new T.Matrix4().makeBasis(axis, up, normal).setPosition(origin);
+}
+
+export function makePanel(face, thickness, materials, outline) {
+  const {points} = face;
+  const origin = vector(points[0]);
+  const offsets = points.map(p => vector(p).sub(origin));
+  const largest = score => offsets.reduce((best, v, i) => score(v) > score(offsets[best]) ? i : best, 0);
+  const a = largest(v => v.lengthSq());
+  const b = largest(v => v.clone().cross(offsets[a]).lengthSq());
+  const inverse = panelFrame(points, a, b).invert();
+  const flatten = ring => ring.map(p => {
+    const v = vector(p).applyMatrix4(inverse);
+    return new T.Vector2(v.x, v.y);
+  });
+  const shape = new T.Shape(flatten(points));
+  shape.holes = (face.holes || []).map(ring => new T.Path(flatten(ring)));
+  const mesh = new T.Mesh(new T.ExtrudeGeometry(shape, {
+    depth:thickness, bevelEnabled:false
+  }).translate(0, 0, -thickness / 2), materials);
+  // Outlines keep coplanar flaps and the flat crease pattern readable.
+  if (outline) {
+    const edges = new T.EdgesGeometry(mesh.geometry, 35);
+    mesh.add(new T.LineSegments(edges, outline));
+  }
+  mesh.name = face.name;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false;
+  return {mesh, a, b};
+}
+
+export function createViewer(canvas) {
+  const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.VSMShadowMap;
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, .01, 20);
+  const box = new T.Group();
+  const key = new T.DirectionalLight(0xfffaf4, 2.25);
+  key.position.set(-1.8, 7, 3);
+  key.shadow.radius = 6;
+  key.shadow.blurSamples = 8;
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.normalBias = .002;
+  key.shadow.bias = -.00015;
+  Object.assign(key.shadow.camera, {left:-1.6,right:1.6,top:1.6,bottom:-1.6,near:4,far:12});
+  key.shadow.camera.updateProjectionMatrix();
+  const floor = new T.Mesh(new T.PlaneGeometry(10, 10), new T.ShadowMaterial({opacity:.11}));
+  floor.rotation.x = -Math.PI/2;
+  floor.receiveShadow = true;
+  scene.add(box, key, floor, new T.HemisphereLight(0xf5f8ff, 0xfff9f2, 1.65));
+  const materials = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial()];
+  const outline = new T.LineBasicMaterial({color:0x4d3823, transparent:true, opacity:.28, depthWrite:false});
+  for (const material of materials) {
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = 1;
+    material.polygonOffsetUnits = 1;
+  }
+  let panels = [], layer, lastProgress, lastLid, width, height;
+  const bounds = new T.Box3();
+  function assemble(state, progress, lid) {
+    const faces = BoxFold.build(state.selected.id, state.layer, state.dims, progress, lid);
+    if (layer !== state.layer) {
+      const material = state.materials.find(m => m.id === state.physical.materialId);
+      const kraft = /kraft|corrugad|corrugat|onda|flute/i.test(material?.group + ' ' + material?.name);
+      materials[0].color.set(kraft ? 0xc69b6b : 0xf4f1e9);
+      materials[1].color.set(kraft ? 0x886345 : 0xbab3a7);
+      box.clear();
+      for (const {mesh} of panels) mesh.traverse(object => object.geometry.dispose());
+      panels = faces.map(face => makePanel(face, state.physical.thickness, materials, outline));
+      for (const {mesh} of panels) box.add(mesh);
+      layer = state.layer;
+    }
+    bounds.makeEmpty();
+    faces.forEach(({points}, i) => {
+      const {mesh, a, b} = panels[i];
+      mesh.matrix.copy(panelFrame(points, a, b));
+      mesh.matrixWorldNeedsUpdate = true;
+      for (const point of points) bounds.expandByPoint(vector(point));
+    });
+    const scale = 2 / bounds.getSize(new T.Vector3()).length();
+    box.scale.setScalar(scale);
+    box.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
+    floor.position.y = (bounds.min.y - state.physical.thickness) * scale + box.position.y;
+    lastProgress = progress;
+    lastLid = lid;
+  }
+  function draw(state, progress, lid, yaw, pitch, zoom) {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    if (layer !== state.layer || progress !== lastProgress || lid !== lastLid) assemble(state, progress, lid);
+    if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      renderer.setSize(width, height, false);
+    }
+    const aspect = width / height;
+    const half = 1.12 / (zoom * Math.min(1, aspect));
+    Object.assign(camera, {left:-half*aspect, right:half*aspect, top:half, bottom:-half});
+    camera.updateProjectionMatrix();
+    camera.position.setFromSphericalCoords(5, Math.PI/2 - pitch, yaw);
+    camera.lookAt(0, 0, 0);
+    floor.visible = pitch > 0;
+    renderer.render(scene, camera);
+  }
+  return {draw};
+}

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3f4f6"><meta name="description" content="Biblioteca de troqueles y editor de medidas con descarga de SVG." data-i18n-content="Biblioteca de troqueles y editor de medidas con descarga de SVG."><title data-i18n="Taller — Modelos y medidas">Taller — Modelos y medidas</title><link rel="icon" type="image/svg+xml" href="assets/logo-dospuntocero.svg"><link rel="stylesheet" href="styles.css?v=42"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3f4f6"><meta name="description" content="Biblioteca de troqueles y editor de medidas con descarga de SVG." data-i18n-content="Biblioteca de troqueles y editor de medidas con descarga de SVG."><title data-i18n="Taller — Modelos y medidas">Taller — Modelos y medidas</title><link rel="icon" type="image/svg+xml" href="assets/logo-dospuntocero.svg"><link rel="stylesheet" href="styles.css?v=43"></head>
 <body>
 <header class="topbar">
   <a class="brand" href="./" aria-label="Taller de troqueles, inicio" data-i18n-aria-label="Taller de troqueles, inicio"><img class="brand-mark" src="assets/logo-dospuntocero.svg" alt="dospuntocero" width="118" height="36"><span><span data-i18n="Taller">Taller</span><span class="brand-divider">/</span><span class="brand-sub"><span data-i18n="Troqueles">Troqueles</span></span></span></a>
@@ -16,7 +16,7 @@
       <div class="filter-row"><button class="filter active" data-filter="all"><span data-i18n="Todos">Todos</span></button><button class="filter" data-filter="editable"><span data-i18n="Editables">Editables</span> <span id="editableCount">11</span></button></div>
       <label class="category-label"><select id="category" aria-label="Categoría" data-i18n-aria-label="Categoría"><option value="" data-i18n="Todas las categorías">Todas las categorías</option><option value="Envío" data-i18n="Envío">Envío</option><option value="Plegables" data-i18n="Plegables">Plegables</option><option value="Rígidas" data-i18n="Rígidas">Rígidas</option><option value="Con asa" data-i18n="Con asa">Con asa</option><option value="Alimentos" data-i18n="Alimentos">Alimentos</option></select><span data-icon="chevron"></span></label>
       <div class="model-grid" id="modelGrid"></div><div class="empty" id="emptyState" hidden><span data-i18n="Sin resultados.">Sin resultados.</span><br><button id="clearSearch"><span data-i18n="Limpiar filtros">Limpiar filtros</span></button></div>
-      <footer class="library-footer"><span data-icon="check"></span><span data-i18n="14 modelos en tu biblioteca">14 modelos en tu biblioteca</span></footer>
+      <footer class="library-footer"><span data-icon="check"></span><span id="libraryCount"></span></footer>
     </section>
     <section class="sidebar-view basic-view" id="basicView" aria-label="Editor de medidas" data-i18n-aria-label="Editor de medidas" hidden>
       <div class="panel-heading"><div><span class="eyebrow"><span data-i18n="CONFIGURACIÓN">CONFIGURACIÓN</span></span><h1><span data-i18n="Medidas">Medidas</span></h1></div><span data-icon="ruler"></span></div>
@@ -30,9 +30,21 @@
     </section>
   </aside>
   <section class="canvas-area" aria-label="Plano del troquel" data-i18n-aria-label="Plano del troquel">
-    <div class="canvas-top"><div class="breadcrumb"><span data-i18n="Biblioteca">Biblioteca</span> <span>/</span> <strong id="canvasModelName"></strong></div><span class="mode-badge"><span data-i18n="Vista de corte · 2D">Vista de corte · 2D</span></span></div>
-    <div class="canvas-meta"><div class="legend"><span><i class="cut"></i><span data-i18n="Corte">Corte</span></span><span><i class="fold"></i><span data-i18n="Pliegue">Pliegue</span></span></div><div class="dimension-summary"><span id="summaryModeLabel"><span data-i18n="Dimensiones de manufactura">Dimensiones de manufactura</span></span><strong id="dimensionSummary"></strong></div></div>
+    <div class="canvas-top"><div class="breadcrumb"><span data-i18n="Biblioteca">Biblioteca</span> <span>/</span> <strong id="canvasModelName"></strong></div><div id="viewModes" hidden>
+      <button id="flatView" type="button" aria-pressed="true" data-i18n="Plano 2D">Plano 2D</button>
+      <button id="foldView" type="button" aria-pressed="false"><span data-icon="cube"></span><span data-i18n="Armado 3D">Armado 3D</span></button>
+    </div><span class="mode-badge"><span data-i18n="Vista de corte · 2D">Vista de corte · 2D</span></span></div>
+    <div class="canvas-meta"><span class="foldHint" data-i18n="Arrastra para girar · rueda para acercar">Arrastra para girar · rueda para acercar</span><div class="legend"><span><i class="cut"></i><span data-i18n="Corte">Corte</span></span><span><i class="fold"></i><span data-i18n="Pliegue">Pliegue</span></span></div><div class="dimension-summary"><span id="summaryModeLabel"><span data-i18n="Dimensiones de manufactura">Dimensiones de manufactura</span></span><strong id="dimensionSummary"></strong></div></div>
     <div class="box-dimensions" id="boxDimensions" aria-label="Medidas de la caja" data-i18n-aria-label="Medidas de la caja"></div><div id="viewport" class="viewport"><div class="canvas-loading" id="loading"><span data-i18n="Cargando modelos…">Cargando modelos…</span></div><div id="artboard" class="artboard"></div></div>
+    <div id="foldStage" hidden>
+      <canvas id="foldScene" tabindex="0" aria-label="Gira la caja arrastrando o con las flechas" data-i18n-aria-label="Gira la caja arrastrando o con las flechas"></canvas>
+      <span id="foldLoading" role="status" data-i18n="Preparando vista 3D…">Preparando vista 3D…</span>
+    </div>
+    <div id="foldBar" hidden>
+      <button id="foldPlay" type="button" aria-label="Reproducir armado" data-i18n-aria-label="Reproducir armado" aria-pressed="false"></button>
+      <label><span data-i18n="Armado">Armado</span><input id="foldProgress" type="range" min="0" max="100" value="100"><output for="foldProgress">100%</output></label>
+      <label><span data-i18n="Apertura">Apertura</span><input id="lidProgress" type="range" min="0" max="100" value="0"><output for="lidProgress">0%</output></label>
+    </div>
     <p class="canvas-input-error" id="canvasInputError" role="alert" hidden></p><div class="canvas-bottom"><span class="canvas-hint"><span data-icon="hand"></span><span data-i18n="Arrastra para mover · rueda para acercar">Arrastra para mover · rueda para acercar</span></span><div class="canvas-toolbar" aria-label="Controles del plano" data-i18n-aria-label="Controles del plano"><button id="zoomOut" aria-label="Alejar" data-i18n-aria-label="Alejar" title="Alejar" data-i18n-title="Alejar"><span data-icon="minus"></span></button><span id="zoomLabel">100%</span><button id="zoomIn" aria-label="Acercar" data-i18n-aria-label="Acercar" title="Acercar" data-i18n-title="Acercar"><span data-icon="plus"></span></button><i></i><button id="fit" aria-label="Ajustar al lienzo" data-i18n-aria-label="Ajustar al lienzo" title="Ajustar al lienzo" data-i18n-title="Ajustar al lienzo"><span data-icon="fit"></span></button><i></i><button id="toggleDimensions" aria-label="Mostrar u ocultar cotas" data-i18n-aria-label="Mostrar u ocultar cotas" title="Cotas" data-i18n-title="Cotas" aria-pressed="true"><span data-icon="ruler"></span></button><button id="toggleLayers" aria-label="Opciones del plano" data-i18n-aria-label="Opciones del plano" title="Opciones del plano" data-i18n-title="Opciones del plano" aria-expanded="false"><span data-icon="layers"></span></button></div><span class="canvas-scale"><span data-i18n="Unidad del archivo: mm">Unidad del archivo: mm</span></span></div>
   </section>
   <aside class="right-panel">
@@ -41,5 +53,5 @@
     <section class="inspector-card export-card"><div class="card-title"><h3><span data-i18n="Archivo vectorial">Archivo vectorial</span></h3><span class="svg-badge">SVG</span></div><p><span data-i18n="Plano a escala real con líneas de corte y pliegue. Elige las capas que quieres incluir.">Plano a escala real con líneas de corte y pliegue. Elige las capas que quieres incluir.</span></p><button class="button button-primary export-secondary" id="downloadSecondary"><span data-icon="download"></span><span data-i18n="Descargar plano">Descargar plano</span></button><span class="export-note"><span data-i18n="Sangrado: 3 mm · Revisar antes de fabricar">Sangrado: 3 mm · Revisar antes de fabricar</span></span></section>
   </aside>
 </main><div class="toast" id="toast" role="status" hidden></div>
-<script src="locales/es.js?v=49"></script><script src="locales/en.js?v=49"></script><script src="i18n.js?v=39"></script><script src="engines.js?v=49"></script><script src="dimensions.js?v=49"></script><script src="clipper.js"></script><script src="bleed.js?v=39"></script><script src="materials.js?v=39"></script><script src="app.js?v=49"></script>
+<script src="locales/es.js?v=50"></script><script src="locales/en.js?v=50"></script><script src="i18n.js?v=39"></script><script src="engines.js?v=49"></script><script src="dimensions.js?v=49"></script><script src="clipper.js"></script><script src="bleed.js?v=39"></script><script src="materials.js?v=39"></script><script src="fold-geometry.js?v=1"></script><script src="fold-mailer.js?v=1"></script><script src="fold-controls.js?v=1"></script><script src="app.js?v=50"></script>
 </body></html>

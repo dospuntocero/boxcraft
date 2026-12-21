@@ -1,6 +1,17 @@
 globalThis.TallerLocales=globalThis.TallerLocales||{};
 globalThis.TallerLocales.es={
-  "14 modelos en tu biblioteca": "14 modelos en tu biblioteca",
+  "Plano 2D": "Plano 2D",
+  "Armado 3D": "Armado 3D",
+  "Vista 3D no disponible para estas medidas.": "Vista 3D no disponible para estas medidas.",
+  "Armado": "Armado",
+  "Apertura": "Apertura",
+  "Reproducir armado": "Reproducir armado",
+  "Pausar armado": "Pausar armado",
+  "Gira la caja arrastrando o con las flechas": "Gira la caja arrastrando o con las flechas",
+  "Preparando vista 3D…": "Preparando vista 3D…",
+  "Arrastra para girar · rueda para acercar": "Arrastra para girar · rueda para acercar",
+  "No se pudo mostrar la vista 3D. Revisa que WebGL 2 esté disponible.": "No se pudo mostrar la vista 3D. Revisa que WebGL 2 esté disponible.",
+  "{count} modelos en tu biblioteca": "{count} modelos en tu biblioteca",
   "Acercar": "Acercar",
   "Ajustar al lienzo": "Ajustar al lienzo",
   "Alejar": "Alejar",

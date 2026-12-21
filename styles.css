@@ -48,3 +48,37 @@
 .field-slider input[type=range]::-moz-range-thumb{width:12px;height:12px;border:2px solid var(--blue);border-radius:50%;background:#fff;box-shadow:0 1px 4px #0b2d6b2e}
 .field-slider input[type=range]:focus-visible{outline:3px solid #9dc0ff;outline-offset:4px;border-radius:9px}
 .field-slider .field-range{font-size:9px;margin-top:4px}
+
+/* Assembly preview */
+.foldTag {position:absolute;top:7px;left:7px;color:#185cb8;font-size:10px;font-weight:650;background:#e3efff;padding:3px 5px;border-radius:4px}
+#viewModes {display:flex;flex:none;background:#e5e8ed;border-radius:9px;padding:3px}
+#viewModes button {display:flex;align-items:center;gap:5px;padding:7px 11px;font-size:12px;font-weight:550;color:#525e6e;border-radius:7px}
+#viewModes svg {width:15px;height:15px}
+#viewModes button[aria-pressed=true] {color:var(--blue);background:white;box-shadow:0 1px 3px #1c29361a}
+.foldHint,.is-folded :is(.legend,.canvas-hint,.canvas-scale,#toggleLayers,#toggleDimensions,.canvas-toolbar i:last-of-type) {display:none}
+.is-folded .foldHint {display:block;font-size:11px;color:#596576}
+.is-folded .canvas-bottom {justify-content:center}
+.is-folded .canvas-toolbar {margin:auto}
+.is-folded .canvas-input-error {bottom:115px}
+#foldStage {position:relative;flex:1;min-height:135px;overflow:hidden}
+#foldScene {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;outline-offset:-3px}
+#foldScene:active {cursor:grabbing}
+#foldLoading {position:absolute;top:50%;width:100%;text-align:center;font-size:13px;color:#596576}
+#foldBar {background:white;width:min(100%,510px);margin:6px auto;padding:10px 14px;border-radius:12px;box-shadow:0 3px 14px #00000008;display:flex;align-items:center;gap:18px}
+#foldBar label {flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:12px;font-weight:500}
+#foldBar output {color:var(--blue);font-variant-numeric:tabular-nums}
+#foldBar input {grid-column:1/-1;cursor:pointer;min-width:0;width:100%;margin:0;accent-color:var(--blue)}
+#foldPlay {width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--blue);color:white}
+#foldPlay:before {content:"";width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0;margin-left:3px}
+#foldPlay[aria-pressed=true]:before {border:solid currentColor;border-width:0 3px;width:4px;height:12px;box-sizing:content-box;margin:0}
+@media(max-width:650px){
+  #viewModes button {padding:7px 8px;font-size:11px}
+  #foldBar {gap:10px;padding:10px}
+  #foldBar label {font-size:11px}
+  .canvas-top:has(#viewModes:not([hidden])) .breadcrumb>span {display:none}
+}
+#foldBar output {grid-area:1/2;text-align:right}
+@media(max-width:760px) {
+  .is-folded .foldHint {display:none}
+  .is-folded .canvas-meta {gap:0}
+}
