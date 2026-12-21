@@ -127,3 +127,22 @@ test('las dimensiones editadas conservan ancho y profundidad al cerrar', () => {
     near(result[1][1] - result[1][0], dims.H, 0.6);
   }
 });
+
+test('102010 pliega el fondo ranurado antes de los costados y deja la lengüeta para el final', () => {
+  const model = models.find(m => m.id === '102010');
+  const at = (name, t) => normal(face(model.id, model, t, 0, name));
+  assert.ok(parallel(at('HB', .65), at('HB', 1)));
+  assert.ok(!parallel(at('FRB', .65), at('FRB', 1)));
+  assert.ok(parallel(at('FB', .65), at('F', .65)));
+  assert.ok(parallel(at('FRB', .78), at('FRB', 1)));
+  assert.ok(!parallel(at('FB', .78), at('FB', 1)));
+});
+
+test('los estuches abiertos conservan las solapas laterales inclinadas y la pestaña doblada', () => {
+  for (const id of ['102010','10001006']) {
+    const model = models.find(m => m.id === id);
+    const open = name => normal(face(id, model, 1, 1, name));
+    assert.ok(!parallel(open('HT1'), open('HT2')));
+    for (const name of ['FRT','FLT']) near(Math.abs(open(name)[1]), Math.sin(34*Math.PI/180), 1e-6);
+  }
+});

@@ -44,7 +44,7 @@ Model and material catalogs include editing and compatibility restrictions. Chec
 All 16 models support **3D assembly**. Switch between the flat plan and the 3D view without losing the current dimensions.
 
 - Drag or use the arrow keys with the viewer focused to rotate. Zoom using the wheel or toolbar. **Fit to canvas** resets the view.
-- Play the animation or use **Assembly** to scrub through the folds. **Opening** assembles the box and opens its flaps or lifts its lid. The fries carton (180370) has an open top and only shows the assembly slider.
+- The initial opening matches the catalog illustration. Play the animation or use **Assembly** to follow the folds through to closure. **Opening** assembles the box and opens its flaps or lifts its lid. The fries carton (180370) has an open top and only shows the assembly slider.
 - Change dimensions or material to rebuild the preview. Downloading still exports the technical SVG with the selected layers.
 
 The preview requires WebGL 2. The 2D editor remains available without it. The rigid box (366010) assembles the board and wrap of each piece. The pillow box (187000) uses approximate curved surfaces. Colors are illustrative. The animation does not simulate deformation, friction or collisions. Check physical fit with a sample before production.

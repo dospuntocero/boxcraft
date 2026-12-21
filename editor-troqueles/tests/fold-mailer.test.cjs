@@ -84,3 +84,13 @@ test('150010 supports all physical profiles with their actual 17- or 19-face lay
   }
   assert.deepEqual([...faceCounts].sort(), [17, 19]);
 });
+
+test('150010 tucks the lid wings inside the double walls and folds the skirt before insertion', () => {
+  const build = progress => buildMailer(sourceModel.layer, sourceModel.dims, progress, 0);
+  const closed = build(1);
+  const extent = (state,name) => bounds(namedFace(state,name).points);
+  assert.ok(extent(closed,'FL').maxX > extent(closed,'HL').maxX + 1);
+  assert.ok(extent(closed,'FR').minX < extent(closed,'HR').minX - 1);
+  const early = build(.77);
+  assert.ok(extent(early,'FT').maxZ - extent(early,'FT').minZ > 10);
+});

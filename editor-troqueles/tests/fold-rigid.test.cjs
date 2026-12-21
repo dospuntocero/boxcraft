@@ -32,6 +32,15 @@ for (const thickness of [1.5, 1.75, 2, 2.25, 2.5]) {
       for (const name of ['FP_B','TG_T1','TP_T']) {
         assert.ok(center(name).every((v,i)=>Math.abs(v-center('FG_B1')[i])<.02));
       }
+      const centerY = name => {
+        const points = closed.find(f=>f.name===name).points;
+        return points.reduce((sum,p)=>sum+p[1]/points.length,0);
+      };
+      // The base wrap sits against the underside of its board. The lid flips
+      // over so its wrap faces upward, with the same stock clearance.
+      const wrapOffset = (thickness + .15) / 2;
+      assert.ok(Math.abs(centerY('FG_B1') - centerY('FP_B') - wrapOffset) < .02);
+      assert.ok(Math.abs(centerY('TP_T') - centerY('TG_T1') - wrapOffset) < .02);
     }
   });
 }

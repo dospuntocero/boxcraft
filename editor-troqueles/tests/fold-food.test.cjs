@@ -106,6 +106,39 @@ test('180320 pliega las pestañas de la ventana contra las paredes del prisma', 
   near(span(2), model.dims.W, 1);
 });
 
+
+test('12109002 folds side slots into the handle last and releases them first', () => {
+  const model = modelFor('12109002');
+  const dims = model.initialDims;
+  const layer = require('../dist/engines.js').generate(model, dims);
+  const make = (progress, lid) => foldFood(model.id, layer, dims, progress, lid);
+  const closed = make(1, 0);
+  const handle = face(closed, 'FT2');
+  // The first straight section after the hinge is the edge of the slot.
+  const [, start, end] = face(closed, 'FL1').points;
+  assert.ok(end[0] > start[0] && end[1] > start[1]);
+  assert.ok(handle.points.some(([x,y]) => Math.hypot(x-end[0], y-end[1]) < 1),
+    'the slot reaches the notch at the side of the handle');
+  const released = make(1, .22);
+  assert.deepEqual(face(released, 'FL1').points, face(make(.9, 0), 'FL1').points);
+  assert.ok(face(released, 'FL1').points[2][0] < start[0]);
+  assert.deepEqual(face(released, 'FT2').points, handle.points);
+  assert.notDeepEqual(face(make(1, .61), 'FT2').points, handle.points);
+});
+
+test('15030101 lifts the window lid at the catalog opening', () => {
+  const model = modelFor('15030101');
+  const closed = face(foldFood(model.id, model.layer, model.dims, 1, 0), 'T');
+  const reference = face(foldFood(model.id, model.layer, model.dims, 1, .62), 'T');
+  const spanY = item => {
+    const values = item.points.map(point => point[1]);
+    return Math.max(...values) - Math.min(...values);
+  };
+
+  assert.ok(spanY(closed) < 1, 'the closed lid should be horizontal');
+  assert.ok(spanY(reference) > model.dims.W * .8, 'the window rises above the base');
+});
+
 test('180320 y 15030101 conservan sus ventanas', () => {
   const sandwich = modelFor('180320');
   const cake = modelFor('15030101');

@@ -80,6 +80,54 @@ test('10002003 keeps its paired hanger holes aligned above the carton', () => {
     'the two hanger perforations should line up after folding');
 });
 
+function spans(face) {
+  return [0, 1, 2].map(axis => {
+    const values = face.points.map(point => point[axis]);
+    return Math.max(...values) - Math.min(...values);
+  });
+}
+
+test('112310 releases side slots before separating the handle', () => {
+  const model = models.find(item => item.id === '112310');
+  for (const lid of [0, .22, 1]) {
+    const assembled = buildCarton('112310', model.layer, model.dims, 1, lid);
+    for (const name of ['FRT', 'FLT']) {
+      const [width, height] = spans(byName(assembled, name));
+      assert.ok(height > 70, name + ' should rise beside the handle');
+      if (lid === 0) assert.ok(width > 35 && width < 45, name + ' should lean inward toward the handle');
+      else assert.ok(width < .01, name + ' should release the handle');
+      if (lid === .22) {
+        const closed = buildCarton('112310', model.layer, model.dims, 1, 0);
+        assert.deepEqual(byName(assembled,'HT2'), byName(closed,'HT2'));
+      }
+    }
+  }
+});
+
+test('110060 opens with diagonal side ears and a slightly bent tuck tab', () => {
+  const model = models.find(item => item.id === '110060');
+  const closed = buildCarton('110060', model.layer, model.dims, 1, 0);
+  const opened = buildCarton('110060', model.layer, model.dims, 1, 1);
+  for (const name of ['HLT', 'HRT']) {
+    const [width, height] = spans(byName(opened, name));
+    assert.ok(width > 8 && height > 8, name + ' should open diagonally');
+    assert.notDeepEqual(byName(closed, name).points, byName(opened, name).points);
+  }
+  assert.ok(spans(byName(opened, 'HT1'))[2] > 3, 'the tuck tab should turn slightly');
+});
+
+test('102610 opens with diagonal side ears and a turned end tab', () => {
+  const model = models.find(item => item.id === '102610');
+  const closed = buildCarton('102610', model.layer, model.dims, 1, 0);
+  const opened = buildCarton('102610', model.layer, model.dims, 1, 1);
+  for (const name of ['FLT', 'FRT']) {
+    const [width, height] = spans(byName(opened, name));
+    assert.ok(width > 20 && height > 20, name + ' should open diagonally');
+    assert.notDeepEqual(byName(closed, name).points, byName(opened, name).points);
+  }
+  assert.ok(spans(byName(opened, 'FT1'))[2] > 4, 'the end tab should turn slightly');
+});
+
 test('fold-cartons rejects invalid progress, lid, and unsupported IDs', () => {
   const model = models.find(item => item.id === '112047');
   assert.throws(() => buildCarton('112047', model.layer, model.dims, -0.1, 0), RangeError);

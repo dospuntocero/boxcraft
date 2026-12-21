@@ -6,8 +6,11 @@
   function cakeBox(layer, progress, lid) {
     const body = phase(progress, 0, 0.38);
     const corners = phase(progress, 0.14, 0.52);
-    const cover = phase(progress, 0.42, 0.82) * (1 - lid);
-    const lock = phase(progress, 0.64, 0.94) * (1 - lid);
+    const opening = phase(lid, 0.22, 1);
+    const sideOpening = phase(lid, 0, 0.22);
+    const cover = phase(progress, 0.42, 0.82) * (1 - opening);
+    const lock = phase(progress, 0.64, 0.94) * (1 - opening);
+    const sideClosures = phase(progress, 0.94, 1) * (1 - sideOpening);
     return root.BoxFold.rig(layer, 'F', {
       // Main tray walls rise from the bottom panel.
       F_FT: -75 * body,
@@ -28,8 +31,10 @@
       FB_FB1: -105 * cover,
       FT1_FT2: 90 * lock,
       FB1_FB2: 90 * lock,
-      FL_FL1: -105 * corners * (1 - lid),
-      FR_FR1: -105 * corners * (1 - lid)
+      // Fold the side latches only after the handle is assembled. The opening
+      // control releases these small slots before lifting the main panels.
+      FL_FL1: -50 * sideClosures,
+      FR_FR1: -50 * sideClosures
     });
   }
 

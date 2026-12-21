@@ -42,7 +42,7 @@ function makeCurvedPanel(face, material, outline) {
   return {mesh, update};
 }
 
-export function makePanel(face, thickness, materials, outline) {
+export function makePanel(face, thickness, materials, outline, flatFace) {
   if (face.triangles) return makeCurvedPanel(face, materials[0], outline);
   const {points} = face;
   const origin = vector(points[0]);
@@ -60,6 +60,22 @@ export function makePanel(face, thickness, materials, outline) {
   const mesh = new T.Mesh(new T.ExtrudeGeometry(shape, {
     depth:thickness, bevelEnabled:false
   }).translate(0, 0, -thickness / 2), materials);
+  // The initial pose can be folded. Use the flat sheet to identify the
+  // inner cap once, independently of the winding of each panel contour.
+  if (flatFace) {
+    const origin = vector(flatFace.points[0]);
+    const normal = vector(flatFace.points[a]).sub(origin)
+      .cross(vector(flatFace.points[b]).sub(origin));
+    const inside = normal.y + normal.z > 0 ? 1 : -1;
+    const geometry = mesh.geometry;
+    const {position} = geometry.attributes;
+    const caps = geometry.groups[0];
+    // ExtrudeGeometry emits contiguous bottom and top cap triangles.
+    const half = caps.count / 2;
+    caps.count = half;
+    if (position.getZ(caps.start) * inside > 0) caps.materialIndex = 2;
+    geometry.addGroup(caps.start + half, half, caps.materialIndex === 2 ? 0 : 2);
+  }
   // Outlines keep coplanar flaps and the flat crease pattern readable.
   if (outline) {
     const edges = new T.EdgesGeometry(mesh.geometry, 35);
@@ -93,7 +109,7 @@ export function createViewer(canvas) {
   floor.rotation.x = -Math.PI/2;
   floor.receiveShadow = true;
   scene.add(box, key, floor, new T.HemisphereLight(0xf5f8ff, 0xfff9f2, 1.65));
-  const materials = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial()];
+  const materials = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial(), new T.MeshLambertMaterial({color:0xc6a47b})];
   const curvedMaterial = new T.MeshLambertMaterial({side:T.DoubleSide});
   const boardMaterials = [new T.MeshLambertMaterial({color:0xc8c3b8}), materials[1]];
   const outline = new T.LineBasicMaterial({color:0x4d3823, transparent:true, opacity:.28, depthWrite:false});
@@ -109,14 +125,19 @@ export function createViewer(canvas) {
     if (layer !== state.layer) {
       const material = state.materials.find(m => m.id === state.physical.materialId);
       const kraft = /kraft|corrugad|corrugat|onda|flute/i.test(material?.group + ' ' + material?.name);
-      materials[0].color.set(kraft ? 0xc69b6b : 0xf4f1e9);
+      const original = state.physical.materialId === state.selected.materialCapability.originalMaterialId;
+      const id = state.selected.id;
+      const lined = original && ['150010','102010','110060','102610'].includes(id);
+      const flat = lined ? BoxFold.build(id, state.layer, state.dims, 0, 0) : null;
+      const whiteCover = original && (id === '150010' || id === '12109002');
+      materials[0].color.set(kraft && !whiteCover ? 0xc69b6b : 0xf8f7f5);
       materials[1].color.set(kraft ? 0x886345 : 0xbab3a7);
       curvedMaterial.color.copy(materials[0].color);
       box.clear();
       for (const {mesh} of panels) mesh.traverse(object => object.geometry.dispose());
-      panels = faces.map(face => {
+      panels = faces.map((face,i) => {
         const stock = face.triangles ? [curvedMaterial] : face.board ? boardMaterials : materials;
-        return makePanel(face, face.thickness ?? state.physical.thickness, stock, outline);
+        return makePanel(face, face.thickness ?? state.physical.thickness, stock, outline, flat?.[i]);
       });
       for (const {mesh} of panels) box.add(mesh);
       layer = state.layer;

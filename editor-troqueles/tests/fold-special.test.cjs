@@ -40,6 +40,37 @@ function near(actual, expected, tolerance = 1e-5) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} no coincide con ${expected} ± ${tolerance}`);
 }
 
+function distance(a, b) {
+  return Math.hypot(...a.map((value, axis) => value - b[axis]));
+}
+
+function assertHingesMeet(layer, result, tolerance = 1e-5) {
+  for (const fold of layer.folds) {
+    const [parentName, childName] = fold.name.split('_');
+    if (!parentName || !childName || fold.name === 'x') continue;
+    const sourceParent = layer.faces.find(face => face.name === parentName);
+    const sourceChild = layer.faces.find(face => face.name === childName);
+    const parent = result.find(face => face.name === parentName);
+    const child = result.find(face => face.name === childName);
+    if (!sourceParent || !sourceChild || !parent || !child) continue;
+    const parentPath = BoxFold.pathPoints(sourceParent.dlist);
+    const childPath = BoxFold.pathPoints(sourceChild.dlist);
+    for (const hingePoint of [[fold.x1, fold.y1], [fold.x2, fold.y2]]) {
+      const indexAt = path => {
+        let index = -1, nearest = Infinity;
+        path.forEach((point, i) => {
+          const gap = distance(point, hingePoint);
+          if (gap < nearest) { nearest = gap; index = i; }
+        });
+        return nearest <= tolerance ? index : -1;
+      };
+      const parentIndex = indexAt(parentPath), childIndex = indexAt(childPath);
+      if (parentIndex < 0 || childIndex < 0) continue;
+      near(distance(parent.points[parentIndex], child.points[childIndex]), 0, tolerance);
+    }
+  }
+}
+
 test('187000 curva las caras y mantiene la costura mientras abre un extremo', () => {
   const descriptor = model('187000');
   for (const dims of [descriptor.dims, {L:143, W:82, H:26}]) {
@@ -57,6 +88,20 @@ test('187000 curva las caras y mantiene la costura mientras abre un extremo', ()
     }
     assert.notDeepEqual(open.find(face => face.name === 'HT').points, closed.find(face => face.name === 'HT').points, 'el extremo derecho debe abrirse');
     assert.notDeepEqual(closed, flat, 'el estado armado debe cambiar respecto al troquel plano');
+    // End-flap roots follow the same curved edge samples as the main panels.
+    const body = name => closed.find(face => face.name === name).points;
+    const joined = (a, ai, b, bi) => near(distance(body(a)[ai], body(b)[bi]), 0);
+    for (let row = 0; row <= 48; row++) {
+      const reverseRow = 48 - row;
+      joined('H', row * 2 + 1, 'HT', row * 2);
+      joined('H', row * 2, 'HB', row * 2 + 1);
+      joined('F', reverseRow * 2 + 1, 'FT', reverseRow * 2);
+      joined('F', reverseRow * 2, 'FB', reverseRow * 2 + 1);
+      if (row === 0 || row === 48) {
+        joined('H', row * 2, 'F', reverseRow * 2);
+        joined('H', row * 2 + 1, 'F', reverseRow * 2 + 1);
+      }
+    }
     const back = closed.find(face => face.name === 'H');
     const front = closed.find(face => face.name === 'F');
     const middleRow = Math.floor(back.points.length / 4);
@@ -83,6 +128,7 @@ test('188060 pliega el hexágono según su perfil y abre la tapa superior', () =
     const closed = BoxFold.build('188060', layer, dims, 1, 0);
     const open = BoxFold.build('188060', layer, dims, 1, 1);
     for (const state of [flat, closed, open]) validateFaces(state, names);
+    assertHingesMeet(layer, closed);
 
     assert.deepEqual(closed.map(face => face.points.length), flat.map(face => face.points.length));
     assert.notDeepEqual(closed, flat, 'el cuerpo debe plegarse');

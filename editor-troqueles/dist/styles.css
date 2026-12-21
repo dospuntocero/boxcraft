@@ -50,7 +50,6 @@
 .field-slider .field-range{font-size:9px;margin-top:4px}
 
 /* Assembly preview */
-.foldTag {position:absolute;top:7px;left:7px;color:#185cb8;font-size:10px;font-weight:650;background:#e3efff;padding:3px 5px;border-radius:4px}
 #viewModes {display:flex;flex:none;background:#e5e8ed;border-radius:9px;padding:3px}
 #viewModes button {display:flex;align-items:center;gap:5px;padding:7px 11px;font-size:12px;font-weight:550;color:#525e6e;border-radius:7px}
 #viewModes svg {width:15px;height:15px}

@@ -99,3 +99,26 @@ test('closed cartons contain the bottom tabs and keep the roof, handle and hange
     assert.ok(span(1) >= dims.H + extraHeight - .01, id + ' height');
   }
 });
+
+test('inside and outside caps keep distinct materials in flat and assembled poses', async () => {
+  const {makePanel} = await import('../dist/fold-view.js');
+  for (const model of models.filter(m => ['150010','102010','110060','102610'].includes(m.id))) {
+    const dims = model.initialDims || model.dims;
+    const layer = engines.generate(model, dims);
+    const flat = BoxFold.build(model.id, layer, dims, 0, 0);
+    for (const pose of [flat, BoxFold.build(model.id, layer, dims, 1, 1)]) {
+      for (const [i,face] of pose.entries()) {
+        const {mesh} = makePanel(face, 1, [], null, flat[i]);
+        const geometry = mesh.geometry;
+        const caps = geometry.groups.filter(g => g.materialIndex !== 1);
+        assert.deepEqual(caps.map(g => g.materialIndex).sort(), [0,2]);
+        assert.equal(caps[0].count, caps[1].count);
+        for (const {start,count} of caps) {
+          const z = geometry.attributes.position.getZ(start);
+          for (let j=start; j<start+count; j++) assert.equal(geometry.attributes.position.getZ(j), z);
+        }
+        geometry.dispose();
+      }
+    }
+  }
+});
