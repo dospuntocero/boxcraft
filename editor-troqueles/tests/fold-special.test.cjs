@@ -36,6 +36,10 @@ function validateFaces(faces, expectedNames) {
   }
 }
 
+function near(actual, expected, tolerance = 1e-5) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} no coincide con ${expected} ± ${tolerance}`);
+}
+
 test('187000 curva las caras y mantiene la costura mientras abre un extremo', () => {
   const descriptor = model('187000');
   for (const dims of [descriptor.dims, {L:143, W:82, H:26}]) {
@@ -53,6 +57,12 @@ test('187000 curva las caras y mantiene la costura mientras abre un extremo', ()
     }
     assert.notDeepEqual(open.find(face => face.name === 'HT').points, closed.find(face => face.name === 'HT').points, 'el extremo derecho debe abrirse');
     assert.notDeepEqual(closed, flat, 'el estado armado debe cambiar respecto al troquel plano');
+    const back = closed.find(face => face.name === 'H');
+    const front = closed.find(face => face.name === 'F');
+    const middleRow = Math.floor(back.points.length / 4);
+    near(back.points[middleRow * 2][1], dims.H / 2);
+    near(back.points[middleRow * 2][2], back.points[0][2] + dims.W / 2);
+    near(front.points[middleRow * 2][1], -dims.H / 2);
     for (const progress of [0, 0.35, 0.72, 1]) {
       const state = BoxFold.build('187000', layer, dims, progress, progress === 1 ? 1 : 0);
       validateFaces(state, names);
@@ -83,6 +93,15 @@ test('188060 pliega el hexágono según su perfil y abre la tapa superior', () =
     const openBounds = bounds(open);
     assert.ok(closedBounds.flat().every(Number.isFinite));
     assert.ok(openBounds[1][1] >= closedBounds[1][1], 'la tapa abierta debe extenderse desde el cuerpo');
+
+    const bevel = layer.faces.find(face => face.name === 'BR');
+    const source = BoxFold.pathPoints(bevel.dlist);
+    const hinge = layer.folds.find(fold => fold.name === 'B_BR');
+    const point = closed.find(face => face.name === 'BR').points[1];
+    const angle = Math.asin(dims.W / (2 * bevel.w));
+    near(point[0], hinge.x1 + bevel.w * Math.cos(angle));
+    near(point[1], bevel.w * Math.sin(angle));
+    near(point[2], source[1][1]);
     const mid = BoxFold.build('188060', layer, dims, 0.5, 0);
     assert.notDeepEqual(mid, flat, 'progreso intermedio debe interpolar el plegado');
   }
