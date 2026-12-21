@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300">
+  <defs>
+    <linearGradient id="paper" x2=".3" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#eeeef0"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".25" y2=".8">
+      <stop stop-color="#e9e9eb"/><stop offset="1" stop-color="#c6c7ca"/>
+    </linearGradient>
+    <linearGradient id="inset" x2=".3" y2="1">
+      <stop stop-color="#77797d"/><stop offset="1" stop-color="#d1d2d4"/>
+    </linearGradient>
+    <filter id="blur" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <g transform="translate(25 23) scale(.80)">
+    <path filter="url(#blur)" fill="#282933" opacity=".25" d="M42 162 121 111 310 174 223 238Z"/>
+    <g stroke-linejoin="round" stroke-width="1" stroke="#cccdcf">
+      <path fill="#c1c2c4" d="M28 153 126 95 312 171 214 230Z"/>
+      <path fill="url(#inset)" d="M214 230 212 204 280 157 312 171Z"/>
+      <path fill="#f0f0f1" d="M214 230 212 204 280 157 280 192Z"/>
+      <path fill="url(#paper)" d="M59 138 126 84 280 157 212 204Z"/>
+      <path fill="url(#edge)" d="M59 138 212 204 214 230 28 153Z"/>
+      <path fill="none" stroke="white" d="M60 139 212 205 279 158"/>
+    </g>
+  </g>
+</svg>

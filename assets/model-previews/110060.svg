@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300">
+  <defs>
+    <linearGradient id="front" x2=".85" y2=".4">
+      <stop stop-color="#f3f3f3"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2=".2">
+      <stop stop-color="#dcdcdf"/><stop offset="1" stop-color="#c4c5c7"/>
+    </linearGradient>
+    <linearGradient id="stock" x2=".1" y2="1">
+      <stop stop-color="#cbb393"/><stop offset="1" stop-color="#8d765c"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <path fill="#454341" opacity=".21" filter="url(#shadow)" d="M97 237 197 247 249 220 139 218Z"/>
+  <path fill="url(#stock)" d="M125 143 120 67 Q119 58 129 57 L210 50 Q220 49 221 59 L225 135Z"/>
+  <path fill="#ad9274" d="M121 76 222 68 222 71 121 79Z"/>
+  <path fill="#6e5842" d="M98 105 118 79 143 94 129 130 98 133Z"/>
+  <path fill="#e1e0dd" d="M198 107 182 80 199 84 225 98 212 144Z"/>
+  <path fill="url(#side)" stroke="#c4c5c8" d="M198 108 225 98 225 226 198 246Z"/>
+  <path fill="url(#front)" stroke="#d5d5d6" d="M97 106 132 107 C134 128 161 128 164 107 L198 108 198 246 97 236Z"/>
+</svg>

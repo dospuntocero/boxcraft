@@ -12,15 +12,20 @@
     function top(names, start, end, degrees = 90) {
       fold(names, start, end, degrees * (1 - lid));
     }
+    function opening(names, start, end, closed, opened) {
+      fold(names, start, end, closed * (1 - lid) + opened * lid);
+    }
 
     if (id === '110060') {
       fold('B_H B_F', 0, .34);
       fold('H_HL H_HR', .05, .36);
       fold('F_FL F_FR', .12, .42);
       fold('HL_HLB HR_HRB', .38, .62);
-      top('HL_HLT HR_HRT', .50, .74);
+      // The small cover tab turns back slightly. The side ears splay toward
+      // the centre as the lid opens, matching the upright reference.
+      opening('HL_HLT HR_HRT', .50, .74, 90, 45);
       top('H_HT', .58, .88);
-      top('HT_HT1', .70, .93);
+      opening('HT_HT1', .70, .93, 90, -20);
       return root.BoxFold.rig(layer, 'B', angles);
     }
 
@@ -37,10 +42,13 @@
       fold('H_FR FR_F F_FL H_HL', 0, .36);
       fold('FR_FRB FL_FLB', .30, .57);
       fold('H_HB F_FB', .37, .66);
-      top('H_HT1 F_FT1', .48, .79);
-      top('HT1_HT2 FT1_FT2', .48, .79, -90);
-      top('FR_FRT FL_FLT', .61, .89);
-      top('FT2_FT3', .74, .96, -100);
+      // Free the two slots before separating the handle halves.
+      const latched = 1 - root.BoxFold.phase(lid, 0, .22);
+      const cover = 1 - root.BoxFold.phase(lid, .22, 1);
+      fold('H_HT1 F_FT1', .48, .79, 90 * cover);
+      fold('HT1_HT2 FT1_FT2', .48, .79, -90 * cover);
+      fold('FR_FRT FL_FLT', .79, .97, 29 * latched);
+      fold('FT2_FT3', .74, .96, -100 * latched);
     } else if (id === '10002003') {
       fold('FR_H F_FR', 0, .34, -90);
       fold('F_FL H_HL', .03, .36);
@@ -58,9 +66,9 @@
       fold('FL_FLB FR_FRB', .31, .57);
       fold('F_FB', .39, .66, -90);
       fold('FB_FB1', .58, .74, -90);
-      top('FL_FLT FR_FRT', .49, .74);
+      opening('FL_FLT FR_FRT', .49, .74, 90, 45);
       top('F_FT', .57, .79, -90);
-      top('FT_FT1', .72, .91, -90);
+      opening('FT_FT1', .72, .91, -90, -20);
     }
     return root.BoxFold.rig(layer, 'H', angles, 'wall');
   };

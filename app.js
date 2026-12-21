@@ -77,19 +77,25 @@ function modelStatus(model){
   if(model.engine==='height')return I18n.t("Solo altura");
   return model.engine?I18n.t("Editable"):I18n.t("Medidas fijas");
 }
+// The generated catalog may contain printed samples or a technical plan.
+const plainPreviews = new Set(['188060','366010','110060','102610']);
+function modelPreview(model) {
+  if (plainPreviews.has(model.id)) return `assets/model-previews/${model.id}.svg`;
+  return model.previewImage || `assets/${model.id}-caja.svg`;
+}
 function renderCatalog(){
   const q=$('#search').value.trim().toLocaleLowerCase(I18n.locale),category=$('#category').value;
   const models=state.models.filter(m=>(!q||`${m.id} ${m.name}`.toLocaleLowerCase(I18n.locale).includes(q))&&(!category||m.category===category)&&(state.filter!=='editable'||m.engine));
   $('#libraryCount').textContent=I18n.t("{count} modelos en tu biblioteca",{count:state.models.length});
   $('#modelCount').textContent=models.length;$('#editableCount').textContent=state.models.filter(m=>m.engine).length;$('#emptyState').hidden=models.length>0;
-  $('#modelGrid').innerHTML=models.map(m=>`<button class="model-card ${m.id===state.selected?.id?'selected':''}" data-id="${m.id}" aria-label="${I18n.t("Seleccionar")} ${m.name}${I18n.t(", modelo")} ${m.id}" aria-pressed="${m.id===state.selected?.id}"><span class="thumbnail">${folding.supports(m.id)?'<span class="foldTag">3D</span>':''}<img src="${m.previewImage||`assets/${m.id}-caja.svg`}" alt="${m.name}${I18n.t(", imagen del modelo")}" loading="lazy"><span class="selected-check">${icon('check')}</span></span><span class="model-card-name">${m.name}</span><span class="model-card-code">${modelStatus(m)?'<i class="editable-dot"></i>':''}${m.id}${modelStatus(m)?' · '+modelStatus(m):''}</span></button>`).join('');
+  $('#modelGrid').innerHTML=models.map(m=>`<button class="model-card ${m.id===state.selected?.id?'selected':''}" data-id="${m.id}" aria-label="${I18n.t("Seleccionar")} ${m.name}${I18n.t(", modelo")} ${m.id}" aria-pressed="${m.id===state.selected?.id}"><span class="thumbnail"><img src="${modelPreview(m)}" alt="${m.name}${I18n.t(", imagen del modelo")}" loading="lazy"><span class="selected-check">${icon('check')}</span></span><span class="model-card-name">${m.name}</span><span class="model-card-code">${modelStatus(m)?'<i class="editable-dot"></i>':''}${m.id}${modelStatus(m)?' · '+modelStatus(m):''}</span></button>`).join('');
   $$('#modelGrid button').forEach(b=>b.addEventListener('click',()=>selectModel(b.dataset.id)));
 }
 function selectModel(id){
   const m=state.models.find(m=>m.id===id);if(!m)return;m.bounds=state.expanded&&m.expandedBounds?m.expandedBounds:(m.referenceBounds||m.verifiedBounds||m.bounds);state.selected=m;state.sizeMode='manufacturing';state.physical={materialId:m.materialCapability.originalMaterialId,thickness:m.materialCapability.originalThickness};state.dims={...(m.initialDims||m.dims)};state.layer=generatePhysical(m,state.dims);state.zoom=1;state.pan={x:0,y:0};setError();
   try{localStorage.setItem('taller.selected',id);}catch{}
   $('#documentName').textContent=`${m.name} · ${m.id}`;$('#canvasModelName').textContent=m.name;$('#infoName').textContent=m.name;$('#infoCode').textContent=m.id;$('#basicModelCode').textContent=`${I18n.t("MODELO")} ${m.id}`;$('#basicModelName').textContent=m.name;
-  $('#miniPreview').src=m.previewImage||`assets/${id}-caja.svg`;$('#miniPreview').alt=`${m.name}${I18n.t(", imagen del modelo")}`;
+  $('#miniPreview').src=modelPreview(m);$('#miniPreview').alt=`${m.name}${I18n.t(", imagen del modelo")}`;
   $('#faceCount').textContent=state.layer.faces.length;$('#foldCount').textContent=state.layer.folds.length;$('#holeCount').textContent=(state.layer.holes||[]).length;
   $('#editMeasures').innerHTML=`${m.engine?I18n.t("Editar medidas"):I18n.t("Ver medidas originales")} ${icon('arrow')}`;
   const topDownload=$('#download');if(topDownload)topDownload.disabled=false;renderCatalog();renderFields();renderCanvas();updateTransform();

@@ -139,7 +139,7 @@
     return (value - start) / (end - start);
   }
 
-  function buildFrames(layer, progress) {
+  function buildFrames(id, layer, progress) {
     const faces = layer.faces || [];
     const byName = new Map(faces.map(face => [face.name, face]));
     const main = BODY_NAMES.map(name => byName.get(name));
@@ -160,7 +160,7 @@
       frameByName.set(name, { face: main[index], angleY: angles[index], origin: origins[index], baseY });
     });
     return {
-      byName,
+      byName, id, progress,
       main,
       folds: Array.isArray(layer.folds) ? layer.folds : [],
       frameByName,
@@ -184,6 +184,13 @@
   }
 
   function flapProgress(name, geometry) {
+    // The interlocking bottom receives the slotted panel, then the two
+    // side tabs and finally the tongue. Closing all four at once jams it.
+    if (geometry.id === '102010') {
+      if (name === 'HB') return phase(geometry.progress, .41, .62);
+      if (name === 'FRB' || name === 'FLB') return phase(geometry.progress, .55, .75);
+      if (name === 'FB') return phase(geometry.progress, .69, .90);
+    }
     if (name === 'HT1' || name === 'FB1') return geometry.lockProgress;
     if (name === 'FRT' || name === 'FRB' || name === 'FLT' || name === 'FLB') return geometry.smallProgress;
     return geometry.largeProgress;
@@ -202,8 +209,16 @@
 
   function directFlapAngle(name, side, geometry, lid) {
     const amount = flapProgress(name, geometry);
-    if (side === 'top') return amount * topClosedFactor(name, lid) * Math.PI / 2;
-    return -amount * Math.PI / 2;
+    if (side === 'bottom') return -amount * Math.PI / 2;
+    const closed = topClosedFactor(name, lid);
+    // Tuck cartons retain a bend at the lip and the two dust flaps.
+    let openAngle = 0;
+    if (geometry.id !== '200010') {
+      if (name === 'FRT' || name === 'FLT') openAngle = 34;
+      else if (name === 'HT1') openAngle = 22;
+      else if (name === 'HT2') openAngle = -12;
+    }
+    return amount * (90 * closed + openAngle * (1 - closed)) * Math.PI / 180;
   }
 
   function hingeY(geometry, bodyName, flapName, side) {
@@ -378,7 +393,7 @@
     }
     if (id === '150010') return root.BoxFoldMailer150010(layer, dims, progress, lid);
     if (extensions.has(id)) return root[extensions.get(id)](id, layer, dims, progress, lid);
-    const geometry = buildFrames(layer, progress);
+    const geometry = buildFrames(id, layer, progress);
     return layer.faces.map(face => {
       const points = sourceFacePoints(face).map(([x, y]) => mapFacePoint(face, { x, y }, geometry, lid));
       const holes = sourceHoles(face).map(hole => hole.map(([x, y]) => mapFacePoint(face, { x, y }, geometry, lid)));

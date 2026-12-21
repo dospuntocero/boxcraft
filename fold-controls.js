@@ -27,10 +27,17 @@ function createFoldControls(state, notify) {
     get('zoomLabel').textContent = Math.round(100 * zoom) + '%';
     draw();
   }
+  // Camera azimuth, elevation and initial opening match the catalog poses.
+  const views = {
+    '200010': [.37,.16,31], '102010': [.32,.22,100], '150010': [.42,.26,100],
+    '112047': [.56,.28,0], '12109002': [.47,.31,0], '112310': [.32,.24,0],
+    '10001006': [.51,.22,100], '10002003': [.22,.16,0],
+    '180370': [.52,.26,0], '180320': [2.16,.47,0], '15030101': [.42,.29,62],
+    '187000': [.18,1.12,0], '188060': [2.25,.72,0], '366010': [.53,.45,91],
+    '110060': [.33,.24,100], '102610': [Math.PI+.45,.26,100]
+  };
   function resetCamera() {
-    // Face the opening, which is at the far end of the hexagonal net.
-    yaw = model === '188060' ? Math.PI + .62 : .62;
-    pitch = .47;
+    [yaw,pitch] = views[model] || [.62,.47];
     zoom = 1;
   }
   function fit() {
@@ -56,13 +63,16 @@ function createFoldControls(state, notify) {
   }
   play.onclick = () => {
     if (frame) return stop();
-    if (+progress.value === 100) progress.value = 0;
+    if (+progress.value === 100) {
+      progress.value = 0;
+      lid.value = 0;
+    }
     start = null;
     play.setAttribute('aria-pressed', 'true');
     play.setAttribute('aria-label', I18n.t('Pausar armado'));
     frame = requestAnimationFrame(advance);
   };
-  progress.oninput = () => { stop(); update(); };
+  progress.oninput = () => { stop(); lid.value = 0; update(); };
   lid.oninput = () => { stop(); progress.value = 100; update(); };
 
   async function setMode(next) {
@@ -82,7 +92,7 @@ function createFoldControls(state, notify) {
     }
     if (!viewer) {
       try {
-        loading ??= import('./fold-view.js?v=4').then(module => module.createViewer(canvas));
+        loading ??= import('./fold-view.js?v=6').then(module => module.createViewer(canvas));
         viewer = await loading;
         get('foldLoading').hidden = true;
       } catch (error) {
@@ -104,7 +114,7 @@ function createFoldControls(state, notify) {
       get('viewModes').hidden = !supports(id);
       area.querySelector('.mode-badge').hidden = supports(id);
       progress.value = 100;
-      lid.value = 0;
+      lid.value = views[id]?.[2] ?? 0;
       if (!supports(id)) setMode(false);
       if (active) fit();
       else resetCamera();
@@ -138,5 +148,5 @@ function createFoldControls(state, notify) {
   }, {passive:false});
   new ResizeObserver(draw).observe(canvas);
   document.addEventListener('languagechange', stop);
-  return {sync, supports, fit, get active() { return active; }, zoom: factor => setZoom(zoom * factor)};
+  return {sync, fit, get active() { return active; }, zoom: factor => setZoom(zoom * factor)};
 }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300">
+  <defs>
+    <linearGradient id="front" x2=".85" y2=".4">
+      <stop stop-color="#f3f3f3"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2=".2">
+      <stop stop-color="#dcdcdf"/><stop offset="1" stop-color="#c4c5c7"/>
+    </linearGradient>
+    <linearGradient id="stock" x2=".1" y2="1">
+      <stop stop-color="#cbb393"/><stop offset="1" stop-color="#8d765c"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <path fill="#454341" opacity=".21" filter="url(#shadow)" d="M79 228 193 241 267 211 145 204Z"/>
+  <path fill="url(#stock)" d="M120 161 120 71 114 52 Q112 43 121 42 L216 36 Q225 36 227 45 L233 64 237 150Z"/>
+  <path stroke="#9c8266" stroke-width="2" d="M120 71 233 64"/>
+  <path fill="#755e44" d="M80 107 102 73 Q104 70 110 72 L137 83 124 125Z"/>
+  <path fill="#f9f9f9" d="M196 109 182 78 215 88 237 95 226 130Z"/>
+  <path fill="url(#side)" stroke="#c5c6c9" d="M196 111 237 94 237 219 196 243Z"/>
+  <path fill="url(#front)" stroke="#d5d5d6" d="M80 106 196 111 196 243 80 228Z"/>
+</svg>
