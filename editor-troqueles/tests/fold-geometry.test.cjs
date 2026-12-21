@@ -146,3 +146,11 @@ test('los estuches abiertos conservan las solapas laterales inclinadas y la pest
     for (const name of ['FRT','FLT']) near(Math.abs(open(name)[1]), Math.sin(34*Math.PI/180), 1e-6);
   }
 });
+
+test('200010 abre las solapas laterales para liberar la tapa', () => {
+  const model = models.find(m => m.id === '200010');
+  const open = name => normal(face(model.id, model, 1, 1, name));
+  for (const name of ['FRT', 'FLT']) {
+    near(Math.abs(open(name)[1]), Math.sin(34*Math.PI/180), 1e-6);
+  }
+});

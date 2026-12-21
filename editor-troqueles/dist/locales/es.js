@@ -1,5 +1,7 @@
 globalThis.TallerLocales=globalThis.TallerLocales||{};
 globalThis.TallerLocales.es={
+  "Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.": "Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.",
+  "La tapa no coincide con la base. Prueba una anchura de {width} mm.": "La tapa no coincide con la base. Prueba una anchura de {width} mm.",
   "Plano 2D": "Plano 2D",
   "Armado 3D": "Armado 3D",
   "Vista 3D no disponible para estas medidas.": "Vista 3D no disponible para estas medidas.",

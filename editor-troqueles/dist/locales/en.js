@@ -1,5 +1,7 @@
 globalThis.TallerLocales=globalThis.TallerLocales||{};
 globalThis.TallerLocales.en={
+  "Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.": "The flaps cannot close flat. Reduce the width to 60 mm or less.",
+  "La tapa no coincide con la base. Prueba una anchura de {width} mm.": "The lid does not line up with the base. Try a width of {width} mm.",
   "Plano 2D": "2D plan",
   "Armado 3D": "3D assembly",
   "Vista 3D no disponible para estas medidas.": "3D preview unavailable for these dimensions.",

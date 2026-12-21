@@ -62,6 +62,7 @@
 #foldStage {position:relative;flex:1;min-height:135px;overflow:hidden}
 #foldScene {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;outline-offset:-3px}
 #foldScene:active {cursor:grabbing}
+#foldFit {position:absolute;inset:4px 8px auto;padding:6px 10px;border-radius:8px;background:#fff3d6;color:#784309;text-align:center;font-size:12px;pointer-events:none}
 #foldLoading {position:absolute;top:50%;width:100%;text-align:center;font-size:13px;color:#596576}
 #foldBar {background:white;width:min(100%,510px);margin:6px auto;padding:10px 14px;border-radius:12px;box-shadow:0 3px 14px #00000008;display:flex;align-items:center;gap:18px}
 #foldBar label {flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:12px;font-weight:500}

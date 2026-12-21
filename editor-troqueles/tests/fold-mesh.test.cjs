@@ -42,11 +42,12 @@ for (const model of models) {
       for (const [i,face] of faces.entries()) {
         const {mesh,update} = makePanel(face, face.thickness ?? thickness, []);
         const {geometry} = mesh;
-        if (face.triangles) {
+        if (face.triangles || face.panels) {
           assert.ok(geometry.index.count >= 3 && geometry.index.count % 3 === 0);
           assert.ok(geometry.index.array.every(j => j < face.points.length));
           for (const frame of frames) {
             assert.deepEqual(frame[i].triangles, face.triangles);
+            assert.deepEqual(frame[i].panels, face.panels);
             update(frame[i].points);
             assert.ok(geometry.attributes.normal.array.every(Number.isFinite));
           }
