@@ -49,7 +49,7 @@
     const tilt = Math.PI * flip;
     const cos = Math.cos(tilt), sin = Math.sin(tilt);
 
-    return root.BoxFold.rig(layer, roots, angles).map(face => {
+    const faces = root.BoxFold.rig(layer, roots, angles).map(face => {
       const [prefix, part] = face.name.split('_');
       const top = prefix[0] === 'T', grey = prefix[1] === 'G';
       const [ox, oz] = centers.get(prefix);
@@ -68,5 +68,26 @@
       });
       return {...face, points, thickness:grey ? thickness : paper, board:grey};
     });
+
+    // Paper compresses at the inside corners as the last returns turn down.
+    // Fit the free edge between the wrapped side walls. The two ends of
+    // the scored hinge stay fixed, including the short bevels at the rim.
+    for (const tray of ['FP_B','TP_T']) {
+      const side = dir => faces.find(f=>f.name===tray+dir+'2').points[0][0];
+      const left=side('L'), right=side('R');
+      for (const end of ['F','H']) {
+        const face=faces.find(f=>f.name===tray+end+'2');
+        const order=end==='H' ? [0,1,2,3,4,5] : [0,5,4,3,2,1];
+        const pts=order.map(i=>face.points[i]);
+        for (const i of [1,2,3,4]) {
+          const point=pts[i];
+          const target=Math.max(left,Math.min(right,point[0]));
+          point[0]+=(target-point[0])*longRim;
+        }
+        face.panels=[[0,1,2,3,4,5]];
+        face.border=face.panels[0];
+      }
+    }
+    return faces;
   };
 })(globalThis);

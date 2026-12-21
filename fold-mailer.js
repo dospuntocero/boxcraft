@@ -58,7 +58,45 @@
       // as interior rings would duplicate the shared boundary.
       const points = root.BoxFold.pathPoints(face.dlist).map(([x,z]) =>
         chain.reduce((point, rotate) => rotate(point), [x, 0, z]));
-      return {name:face.name, points, holes:[]};
+      const result={name:face.name, points, holes:[]};
+      // The standard 1.5 mm rim already aligns the rigid return with its slots.
+      // Other stocks need the two projecting tabs to slide along the floor.
+      if (layer.thickness===1.5 || (face.name!=='HL' && face.name!=='HR')) return result;
+      const left=face.name==='HL', sign=left?1:-1;
+      const n=points.length-1, thin=n===14;
+      const index=i=>left||!i?i:n-i;
+      const at=i=>points[index(i)];
+      const t=layer.thickness||.5;
+      // The 17-panel die omits the rim. Allow for the tab underneath
+      // the return, keeping both ends of the score fixed.
+      if (thin) {
+        const tab=layer.faces.find(f=>f.name==='HBL');
+        const base=layer.faces.find(f=>f.name==='H');
+        const inset=tab.x+tab.w-base.x;
+        for(let i=1;i<=12;i++)at(i)[0]+=sign*(inset+t/2)*inner/90;
+      }
+      const border=Array.from({length:n},(_,i)=>i);
+      const a=thin?3:2;
+      const panels=thin?[[0,1,12,13],[1,2,3,6,7,10,11,12]]:[[0,1,2,5,6,9,10,11]];
+      for(const j of [a,a+4]) {
+        panels.push([j,j+1,j+2,j+3]);
+        if(inner<45)continue;
+        const [x,y]=at(j);
+        const [tx,ty]=at(j+1);
+        const length=Math.hypot(tx-x,ty-y);
+        if(y>=2*length||length<=0)continue;
+        const angle=Math.atan2(sign*(tx-x),y-ty);
+        const floor=Math.acos(Math.min(1,Math.max(0,y)/length));
+        const reach=Math.asin(Math.min(1,Math.abs(x-at(0)[0])/length));
+        const bend=y>length ? angle*(y/length-1) : -Math.min(floor,reach);
+        for(const k of [j+1,j+2]){
+          at(k)[0]=x+sign*length*Math.sin(bend);
+          at(k)[1]=y-length*Math.cos(bend);
+        }
+      }
+      result.border=border;
+      result.panels=panels.map(ids=>ids.map(index));
+      return result;
     });
   }
 

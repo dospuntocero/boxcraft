@@ -111,6 +111,8 @@ function createFoldControls(state, notify) {
     let note = '';
     if (model === '188060' && dims.W > 2 * layer.faces.find(f=>f.name==='BR').w + 1e-9) {
       note = I18n.t('Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.');
+    } else if (model === '12109002' && BoxFoldFoodFit(layer).limit < 1) {
+      note = I18n.t('El asa no encaja con estas medidas. Ajusta la longitud o la altura.');
     } else if (model === '180320') {
       // Unequal scaling of the angled lid changes its span across the base.
       const closed = BoxFold.build(model,layer,dims,1,0);
