@@ -42,9 +42,7 @@ function makeCurvedPanel(face, material, outline) {
   return {mesh, update};
 }
 
-export function makePanel(face, thickness, materials, outline, flatFace) {
-  if (face.triangles) return makeCurvedPanel(face, materials[0], outline);
-  const {points} = face;
+function planarFrame(points) {
   const origin = vector(points[0]);
   const offsets = points.map(p => vector(p).sub(origin));
   const largest = score => offsets.reduce((best, v, i) => score(v) > score(offsets[best]) ? i : best, 0);
@@ -55,6 +53,26 @@ export function makePanel(face, thickness, materials, outline, flatFace) {
     const v = vector(p).applyMatrix4(inverse);
     return new T.Vector2(v.x, v.y);
   });
+  return {a,b,flatten};
+}
+
+export function makePanel(face, thickness, materials, outline, flatFace) {
+  // Articulated sheets share their outline vertices at the flex lines.
+  // Triangulate each planar region separately, even on a mid-fold first draw.
+  if (face.panels) {
+    const triangles = face.panels.flatMap((ids,i) => {
+      const coords = ids.map(i=>face.points[i]);
+      const {flatten} = planarFrame(coords);
+      const holes = i===0 ? face.holes.map(flatten) : [];
+      const first = face.points.length - holes.reduce((sum,h)=>sum+h.length,0);
+      return T.ShapeUtils.triangulateShape(flatten(coords), holes).flat()
+        .map(j=>j<ids.length ? ids[j] : first+j-ids.length);
+    });
+    return makeCurvedPanel({...face,triangles}, materials[0], outline);
+  }
+  if (face.triangles) return makeCurvedPanel(face, materials[0], outline);
+  const {points} = face;
+  const {a,b,flatten} = planarFrame(points);
   const shape = new T.Shape(flatten(points));
   shape.holes = (face.holes || []).map(ring => new T.Path(flatten(ring)));
   const mesh = new T.Mesh(new T.ExtrudeGeometry(shape, {
@@ -136,7 +154,7 @@ export function createViewer(canvas) {
       box.clear();
       for (const {mesh} of panels) mesh.traverse(object => object.geometry.dispose());
       panels = faces.map((face,i) => {
-        const stock = face.triangles ? [curvedMaterial] : face.board ? boardMaterials : materials;
+        const stock = face.triangles || face.panels ? [curvedMaterial] : face.board ? boardMaterials : materials;
         return makePanel(face, face.thickness ?? state.physical.thickness, stock, outline, flat?.[i]);
       });
       for (const {mesh} of panels) box.add(mesh);

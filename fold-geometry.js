@@ -139,6 +139,78 @@
     return (value - start) / (end - start);
   }
 
+  // The tab must enter the mouth before the lid seats. At angle a its
+  // tip reaches D sin(a) + L sin(a + tuck). Pre-bend to the maximum
+  // required angle, then guide the tip along the inside of the wall.
+  function tuckAngle(degrees, span, length, open = 0, clearance = .5) {
+    if (degrees <= 0) return open;
+    if (degrees >= 90) return 90;
+    const rad = Math.PI / 180;
+    const reach = span + clearance;
+    const bend = Math.asin(Math.max(0, Math.min(1,
+      (span*span + length*length - reach*reach) / (2*span*length))));
+    const peak = 90 - Math.atan2(length*Math.cos(bend), span-length*Math.sin(bend)) / rad;
+    if (degrees <= peak) {
+      return open + (90 + bend/rad - open) * phase(degrees, 0, peak*.7);
+    }
+    // Return the lip to vertical over the last few degrees.
+    const room = span*(1-Math.sin(degrees*rad)) + clearance*phase(90-degrees,0,4);
+    return 180 - degrees - Math.asin(Math.min(1, room/length)) / rad;
+  }
+
+  // Flex each rounded handle ear back against its own sheet while the
+  // slotted latch passes over the notch. Keep the grip and hinges rigid.
+  function bendEars(face, source, amount) {
+    const p = face.points;
+    const flat = pathPoints(source.dlist);
+    const back = face.name === 'FB2';
+    const n = p.length - 1;
+    const order = Array.from({length:n},(_,i)=>back ? (n-i)%n : i);
+    const corner = order.findIndex((i,j)=>j>1 && Math.abs(flat[i][0]-flat[0][0])>1 &&
+      Math.abs(flat[i][1]-flat[0][1])<1e-5);
+    if (corner<30) return;
+    const border = order.slice();
+    const panels = [];
+    const grip = order.slice();
+    for (const sign of [1,-1]) {
+      const at = j=>order[sign>0 ? j : corner-j];
+      const base = p[at(0)];
+      const offset = j=>Math.abs(flat[at(j)][1]-flat[at(0)][1]);
+      const height = offset(1);
+      let j=1;
+      while (j<corner/2 && offset(j+1)>=height-.01) j++;
+      while (j<corner/2 && offset(j+1)<offset(j)) j++;
+      if (j>=corner/2) continue;
+      const rise = offset(j), width = Math.abs(flat[at(j)][0]-flat[at(0)][0]);
+      let pivot = 0;
+      const target = Math.hypot(rise,width);
+      while (pivot+2 < j && offset(pivot+1)<target && offset(pivot+2)>offset(pivot+1)) pivot++;
+      const level = Math.min(offset(pivot+1)-.001,target);
+      const t = (level-offset(pivot))/(offset(pivot+1)-offset(pivot));
+      const hinge = p.length;
+      p.push(p[at(pivot)].map((x,i)=>x+(p[at(pivot+1)][i]-x)*t));
+      const ear = [hinge,...Array.from({length:j-pivot},(_,i)=>at(i+1+pivot))];
+      panels.push(ear);
+      border.splice(border.indexOf(at(sign>0?pivot+1:pivot)),0,hinge);
+      grip.splice(grip.indexOf(at(sign>0?pivot+1:j-1)),j-pivot-1,hinge);
+      if (!amount) continue;
+      const inward = Math.sign(p[at(j)][0]-base[0]);
+      const slope = Math.atan2(level-rise,Math.abs(p[at(j)][0]-p[hinge][0]));
+      const a=Math.sin(slope), b=Math.cos(slope);
+      const angle=amount*178*Math.PI/180;
+      for (const k of ear.slice(1,-1)) {
+        const v=p[k], d=(v[0]-p[hinge][0])*inward*a+(v[1]-base[1]-level)*b;
+        v[0]+=inward*a*d*(Math.cos(angle)-1);
+        v[1]+=b*d*(Math.cos(angle)-1);
+        v[2]+=(back || face.name === 'HT2' ? -1 : 1)*d*Math.sin(angle);
+      }
+    }
+    face.border=border;
+    face.panels=[grip,...panels];
+    // Keep the hole vertices in the same dynamic position buffer.
+    for (const ring of face.holes) p.push(...ring);
+  }
+
   function buildFrames(id, layer, progress) {
     const faces = layer.faces || [];
     const byName = new Map(faces.map(face => [face.name, face]));
@@ -166,8 +238,7 @@
       frameByName,
       bodyProgress,
       smallProgress: phase(progress, 0.44, 0.72),
-      largeProgress: phase(progress, 0.72, 1),
-      lockProgress: phase(progress, 0.86, 1)
+      largeProgress: phase(progress, 0.72, 1)
     };
   }
 
@@ -187,24 +258,17 @@
     // The interlocking bottom receives the slotted panel, then the two
     // side tabs and finally the tongue. Closing all four at once jams it.
     if (geometry.id === '102010') {
-      if (name === 'HB') return phase(geometry.progress, .41, .62);
-      if (name === 'FRB' || name === 'FLB') return phase(geometry.progress, .55, .75);
-      if (name === 'FB') return phase(geometry.progress, .69, .90);
+      if (name === 'HB') return phase(geometry.progress, .41, .55);
+      if (name === 'FRB' || name === 'FLB') return phase(geometry.progress, .55, .78);
+      if (name === 'FB') return phase(geometry.progress, .77, .93);
     }
-    if (name === 'HT1' || name === 'FB1') return geometry.lockProgress;
     if (name === 'FRT' || name === 'FRB' || name === 'FLT' || name === 'FLB') return geometry.smallProgress;
     return geometry.largeProgress;
   }
 
   function topClosedFactor(name, lid) {
-    let start = 0, end = 0.62;
-    if (name === 'FRT' || name === 'FLT' || name === 'FRB' || name === 'FLB') {
-      start = 0.36;
-      end = 1;
-    } else if (name === 'HT1') {
-      end = 0.34;
-    }
-    return 1 - phase(lid, start, end);
+    // Release the lid before lifting the dust flaps beneath it.
+    return 1 - (name === 'FRT' || name === 'FLT' ? phase(lid,.62,1) : phase(lid,0,.62));
   }
 
   function directFlapAngle(name, side, geometry, lid) {
@@ -213,11 +277,8 @@
     const closed = topClosedFactor(name, lid);
     // Tuck cartons retain a bend at the lip and the two dust flaps.
     let openAngle = 0;
-    if (geometry.id !== '200010') {
-      if (name === 'FRT' || name === 'FLT') openAngle = 34;
-      else if (name === 'HT1') openAngle = 22;
-      else if (name === 'HT2') openAngle = -12;
-    }
+    if (name === 'FRT' || name === 'FLT') openAngle = 34;
+    else if (geometry.id !== '200010' && name === 'HT2') openAngle = -12;
     return amount * (90 * closed + openAngle * (1 - closed)) * Math.PI / 180;
   }
 
@@ -240,7 +301,10 @@
     const bodyFrame = geometry.frameByName.get(bodyName);
     if (!bodyFrame) return null;
     const parentAngle = directFlapAngle(parent.name, parentSide, geometry, lid);
-    const childAngle = directFlapAngle(name, descriptor.side, geometry, lid);
+    const sign = parentSide === 'top' ? 1 : -1;
+    const initial = parentSide === 'top' ? 22 * geometry.largeProgress : 0;
+    const childAngle = sign * tuckAngle(sign * parentAngle * 180 / Math.PI,
+      parent.h, geometry.byName.get(name).h, initial) * Math.PI / 180;
     return {
       parent,
       side: descriptor.side,
@@ -401,5 +465,5 @@
     });
   }
 
-  root.BoxFold = { build, pathPoints, phase, rig, supports };
+  root.BoxFold = { build, pathPoints, phase, rig, supports, tuckAngle, bendEars };
 })(globalThis);

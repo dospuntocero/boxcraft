@@ -17,11 +17,11 @@
     const tuck = body ? (Math.atan2(y, a) + acos(Math.sqrt(3) * spread / Math.hypot(a, y))) / rad : 0;
     const diagonal = body ? -2 * acos(Math.SQRT2 * spread) / rad : 0;
     const opening = phase(lid, 0.22, 1);
-    const sideOpening = phase(lid, 0, 0.22);
-    const cover = phase(progress, 0.42, 0.82) * (1 - opening);
-    const lock = phase(progress, 0.64, 0.94) * (1 - opening);
-    const sideClosures = phase(progress, 0.94, 1) * (1 - sideOpening);
-    return root.BoxFold.rig(layer, 'F', {
+    const sideOpening = phase(lid, .05, .17);
+    const cover = phase(progress, 0.40, 0.71) * (1 - opening);
+    const lock = phase(progress, 0.56, 0.86) * (1 - opening);
+    const sideClosures = phase(progress, 0.91, .97) * (1 - sideOpening);
+    const faces = root.BoxFold.rig(layer, 'F', {
       // Main tray walls rise from the bottom panel.
       F_FT: -wall,
       F_FB: -wall,
@@ -46,53 +46,94 @@
       FL_FL1: -50 * sideClosures,
       FR_FR1: -50 * sideClosures
     });
+    const flex = phase(progress,.86,.91) - phase(progress,.97,1) *
+      (1 - phase(lid,0,.05) + phase(lid,.17,.22));
+    faces.forEach((f,i)=>{
+      if (f.name==='FT2'||f.name==='FB2') root.BoxFold.bendEars(f,layer.faces[i],flex);
+    });
+    return faces;
   }
 
   function sandwich(layer, progress, lid) {
     const body = phase(progress, 0, 0.42);
+    // Fold the bottom gusset first so the rear wall can rise clear of it.
+    const bottomSide = phase(progress, 0, 0.12);
     const sides = phase(progress, 0.18, 0.58);
-    const lidProgress = phase(progress, 0.42, 0.82);
-    const closeLid = lidProgress * (1 - lid);
-    const locks = phase(progress, 0.64, 0.94);
+    const sideLocks = phase(progress, 0.58, 0.72);
+    const lidProgress = phase(progress, 0.72, 0.88);
+    const finalLocks = phase(progress, 0.88, 1);
+    // Release the rear and bottom catches before lifting the lid.
+    const unlockEnds = 1 - phase(lid, 0, .22);
+    const unlockSides = 1 - phase(lid, .78, 1);
+    const unlockLid = 1 - phase(lid, .22, .78);
     return root.BoxFold.rig(layer, 'B', {
       // B is the base. R makes the sloped rear wall and F is the window lid.
       R_B: 90 * body,
       R_H: 90 * body,
-      R_F: 90 * closeLid,
-      B_BL: 90 * body,
-      H_HL: 90 * sides,
+      R_F: 90 * lidProgress * unlockLid,
+      B_BL: 90 * bottomSide,
+      H_HL: 90 * finalLocks * unlockEnds,
       F_FT: 135 * sides,
       F_FB: 135 * sides,
       F_L: 90 * sides,
-      L_LB: -90 * locks,
-      B_B0: -90 * locks,
-      L_S0: -90 * locks
+      L_LB: -90 * sideLocks * unlockSides,
+      B_B0: -90 * finalLocks * unlockEnds,
+      L_S0: -90 * sideLocks * unlockSides
     });
   }
 
-  function cakeWindow(layer, progress, lid) {
-    const body = phase(progress, 0, 0.42);
-    const side = phase(progress, 0.2, 0.62);
-    const top = phase(progress, 0.44, 0.82) * (1 - lid);
-    const tabs = phase(progress, 0.68, 0.96);
-    return root.BoxFold.rig(layer, 'B', {
-      // B is the base. H and F rise as opposing walls, then T closes over them.
-      B_H: 90 * body,
-      B_F: 90 * body,
-      B_L: 90 * body,
-      B_R: 90 * body,
-      H_HL: 90 * side,
-      H_HR: 90 * side,
-      F_FL: 90 * side,
-      F_FR: 90 * side,
-      // The narrow return panels fold around the ends of the side walls.
-      L_L1: 179.8 * tabs,
-      R_R1: -179.8 * tabs,
-      H_T: 90 * top,
-      T_TL: 90 * tabs,
-      T_TR: 90 * tabs,
-      T_T1: 90 * tabs
+  function cakeWindow(layer, dims, progress, lid) {
+    const endBody = phase(progress, 0, .25);
+    const rearTabs = phase(progress, .25, .36);
+    const frontTabs = phase(progress, .36, .47);
+    const sideBody = phase(progress, .47, .60);
+    const returns = phase(progress, .60, .76);
+    const lidTabs = phase(progress, .76, .84);
+    const top = phase(progress, .84, 1) * (1 - lid);
+    const faces = root.BoxFold.rig(layer, 'B', {
+      B_H: 90 * endBody,
+      B_F: 90 * endBody,
+      B_L: 90 * sideBody,
+      B_R: 90 * sideBody,
+      H_HL: 90 * rearTabs,
+      H_HR: 90 * rearTabs,
+      F_FL: 90 * frontTabs,
+      F_FR: 90 * frontTabs,
+      L_L1: 180 * returns,
+      R_R1: -180 * returns,
+      H_T: 90 * top - 12 * (phase(progress,.27,.45) - phase(progress,.84,.91)),
+      T_TL: 90 * lidTabs,
+      T_TR: 90 * lidTabs,
+      T_T1: root.BoxFold.tuckAngle(90*top, dims.W, dims.H, 90*lidTabs, .2)
     });
+    // The two short locks on each return ride along the floor until
+    // their tips reach the matching slots. Bend just the projections.
+    for (const face of faces) {
+      if (face.name !== 'L1' && face.name !== 'R1') continue;
+      const left = face.name === 'L1';
+      const index = i => left || !i ? i : 14-i;
+      const at = i => face.points[index(i)];
+      const triangles = [0,1,12, 0,12,13, 1,2,3, 1,3,6, 1,6,7, 1,7,10, 1,10,11, 1,11,12];
+      for (const i of [3,7]) {
+        triangles.push(i,i+1,i+2, i,i+2,i+3);
+        if (returns < .5) continue;
+        const [x,y] = at(i);
+        const [tx,ty] = at(i+1);
+        const length = Math.hypot(tx-x,ty-y);
+        if (y >= length*2 || !length) continue;
+        const floor = Math.acos(Math.min(1,y/length));
+        const slot = Math.asin(Math.min(1,Math.abs(x-at(0)[0])/length));
+        const approach = Math.atan2(-Math.abs(tx-x),y-ty);
+        const tilt = y>length ? approach * (y/length-1) : Math.min(floor,slot);
+        for (const j of [i+1,i+2]) {
+          at(j)[0] = x + (left ? -1 : 1)*length*Math.sin(tilt);
+          at(j)[1] = y-length*Math.cos(tilt);
+        }
+      }
+      face.triangles = triangles.map(index);
+      face.border = Array.from({length:14},(_,i)=>i);
+    }
+    return faces;
   }
 
   function fries(layer, progress) {
@@ -118,7 +159,7 @@
   root.BoxFoldFood = function (id, layer, dims, progress, lid) {
     if (id === '12109002') return cakeBox(layer, progress, lid);
     if (id === '180320') return sandwich(layer, progress, lid);
-    if (id === '15030101') return cakeWindow(layer, progress, lid);
+    if (id === '15030101') return cakeWindow(layer, dims, progress, lid);
     return fries(layer, progress);
   };
 })(globalThis);

@@ -13,10 +13,13 @@
     const sides = 90 * phase(.32, .48);
     const rim = 90 * phase(.45, .59);
     const inner = 90 * phase(.55, .69);
-    // The inner lid wings tuck just inside the doubled walls. Turn the
-    // front skirt before its locking ears, while the lid still clears the rim.
+    // The inner lid wings tuck just inside the doubled walls.
     const wings = 92 * phase(.61, .76);
-    const ears = 90 * phase(.75, .90);
+    const ears = 90 * phase(.73, .86);
+    // Approach the rim with the skirt extended, then swing the ears into
+    // the pockets between the side walls. Withdraw them before lifting.
+    const inserted = phase(.94,1) * Math.max(0, 1 - lid/.23);
+    const lift = Math.max(0, (lid-.23)/.77);
     const angles = {
       H_FB:walls, H_HB:-walls,
       FB_FBL:-tabs, FB_FBR:tabs, HB_HBL:-tabs, HB_HBR:tabs,
@@ -25,8 +28,8 @@
       // Thin board folds back on itself without an intermediate rim.
       L_HL:-rim-inner, R_HR:rim+inner,
       F_FL:-wings, F_FR:wings, FT_FTL:-ears, FT_FTR:ears,
-      FB_F:(90 - 110 * lid) * phase(.78, 1),
-      F_FT:90 * phase(.65, .83)
+      FB_F:(90 - 110 * lift) * phase(.78, .94),
+      F_FT:20 * (phase(.65,.77) - phase(.8,.9)) + 90 * inserted + 90 * phase(.94,1) * Math.min(1,Math.max(0,(lift-.3)/.4))
     };
 
     const hinges = new Map();

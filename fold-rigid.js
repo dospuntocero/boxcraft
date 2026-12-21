@@ -13,7 +13,12 @@
     const wrap = stage(.36,.48);
     const corners = stage(.45,.54);
     const sides = stage(.53,.61);
-    const rim = stage(.60,.72);
+    const cornerRim = stage(.54,.59);
+    // Seat the corner tabs first, then wrap the sides before the long
+    // returns sweep down the inside walls of each tray.
+    const sideRim = stage(.59,.63);
+    const longRim = stage(.62,.66);
+    const longReturn = stage(.65,.69);
     const flip = stage(.70,.85);
     const stack = stage(.83,.94);
     const close = stage(.93,1);
@@ -28,7 +33,9 @@
       if (prefix[1] === 'P') {
         if (parent.length === 1) amount = /[LR]$/.test(child) ? sides : wrap;
         else if (parent.length === 2 && /[LR]$/.test(child)) amount = corners;
-        else amount = rim;
+        else if (/^[BT][HF][LR]/.test(child)) amount = cornerRim;
+        else if (/[LR]/.test(child)) amount = sideRim;
+        else amount = child.endsWith('2') ? longReturn : longRim;
       }
       angles[name] = 90 * amount;
     }

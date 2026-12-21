@@ -92,7 +92,7 @@ function createFoldControls(state, notify) {
     }
     if (!viewer) {
       try {
-        loading ??= import('./fold-view.js?v=6').then(module => module.createViewer(canvas));
+        loading ??= import('./fold-view.js?v=7').then(module => module.createViewer(canvas));
         viewer = await loading;
         get('foldLoading').hidden = true;
       } catch (error) {
@@ -105,6 +105,24 @@ function createFoldControls(state, notify) {
   }
   get('flatView').onclick = () => setMode(false);
   get('foldView').onclick = () => setMode(true);
+  function checkFit() {
+    const warning = get('foldFit');
+    const {dims,layer,selected} = state;
+    let note = '';
+    if (model === '188060' && dims.W > 2 * layer.faces.find(f=>f.name==='BR').w + 1e-9) {
+      note = I18n.t('Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.');
+    } else if (model === '180320') {
+      // Unequal scaling of the angled lid changes its span across the base.
+      const closed = BoxFold.build(model,layer,dims,1,0);
+      const edge = name => closed.find(f=>f.name===name).points[0][2];
+      if (Math.abs(edge('L')-edge('B')-dims.W) > layer.thickness) {
+        const width = Math.round(100*dims.L*selected.dims.W/selected.dims.L)/100;
+        note = I18n.t('La tapa no coincide con la base. Prueba una anchura de {width} mm.',{width});
+      }
+    }
+    warning.hidden = !note;
+    warning.textContent = note;
+  }
   function sync() {
     const id = state.selected.id;
     if (model !== id) {
@@ -119,6 +137,7 @@ function createFoldControls(state, notify) {
       if (active) fit();
       else resetCamera();
     }
+    checkFit();
     update();
   }
   function rotate(dx, dy) {
@@ -147,6 +166,6 @@ function createFoldControls(state, notify) {
     setZoom(zoom * Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * .0015));
   }, {passive:false});
   new ResizeObserver(draw).observe(canvas);
-  document.addEventListener('languagechange', stop);
+  document.addEventListener('languagechange', () => { stop(); if (model) checkFit(); });
   return {sync, fit, get active() { return active; }, zoom: factor => setZoom(zoom * factor)};
 }
