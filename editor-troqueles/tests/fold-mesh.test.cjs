@@ -122,3 +122,25 @@ test('inside and outside caps keep distinct materials in flat and assembled pose
     }
   }
 });
+
+test('188060 keeps the gussets attached without stretching the stock at wide openings', () => {
+  const model = models.find(m => m.id === '188060');
+  for (const W of [20, 40.6, 45, 59, 60, 70]) {
+    const dims = {...model.dims, W};
+    const layer = engines.generate(model, dims);
+    const lengths = (progress, lid) => BoxFold.build(model.id, layer, dims, progress, lid)
+      .filter(face => face.triangles)
+      .flatMap(({points, triangles}) => triangles.map((a,i) => {
+        const b = triangles[i % 3 === 2 ? i-2 : i+1];
+        return Math.hypot(...points[a].map((v,j) => v - points[b][j]));
+      }));
+    const flat = lengths(0,0);
+    assert.ok(flat.length > 0);
+    for (const progress of [.35, .8, 1]) {
+      for (const lid of [0, .25, .5, .75, 1]) {
+        const folded = lengths(progress, lid);
+        folded.forEach((v,i) => assert.ok(Math.abs(v - flat[i]) < 1e-6, 'W=' + W));
+      }
+    }
+  }
+});

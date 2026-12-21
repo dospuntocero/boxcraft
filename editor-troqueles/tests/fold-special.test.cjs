@@ -152,3 +152,76 @@ test('188060 pliega el hexágono según su perfil y abre la tapa superior', () =
     assert.notDeepEqual(mid, flat, 'progreso intermedio debe interpolar el plegado');
   }
 });
+
+test('188060 mantiene unidas las ocho diagonales, que son pliegues y no cortes', () => {
+  const descriptor = model('188060');
+  const cases = [
+    {dims: descriptor.dims, states:[[0,0],[.25,.2],[.55,.7],[.8,1],[1,0],[1,.45],[1,1]]},
+    {dims: {L:110,W:45,H:190}, states:[[0,1],[.25,0],[.55,.35],[.8,.8],[1,0],[1,.55],[1,1]]}
+  ];
+  const tolerance = 1e-5;
+  const flatPoints = source => BoxFold.pathPoints(source.dlist);
+  function sourceIndex(points, target) {
+    let closest = Infinity, index = -1;
+    points.forEach((point,i) => {
+      const gap = distance(point,target);
+      if (gap < closest) { closest = gap; index = i; }
+    });
+    return closest <= tolerance ? index : -1;
+  }
+  function cutOverlaps(crease, cuts) {
+    const a=[crease.x1,crease.y1], b=[crease.x2,crease.y2];
+    const vx=b[0]-a[0], vy=b[1]-a[1], length=Math.hypot(vx,vy), lengthSq=vx*vx+vy*vy;
+    let current=null, start=null;
+    function overlaps(c,d) {
+      if (!c || !d) return false;
+      const onLine=p=>Math.abs((p[0]-a[0])*vy-(p[1]-a[1])*vx)/length<=tolerance;
+      if (!onLine(c) || !onLine(d)) return false;
+      const project=p=>((p[0]-a[0])*vx+(p[1]-a[1])*vy)/lengthSq;
+      const low=Math.max(0,Math.min(project(c),project(d)));
+      const high=Math.min(1,Math.max(project(c),project(d)));
+      return (high-low)*length > tolerance;
+    }
+    for (const command of cuts) {
+      if (command.mtd==='M') current=start=[command.x,command.y];
+      else if (command.mtd==='L') {
+        const next=[command.x,command.y];
+        if (overlaps(current,next)) return true;
+        current=next;
+      } else if (command.mtd==='Z') {
+        if (overlaps(current,start)) return true;
+        current=start;
+      } else if (command.mtd==='A') current=[command.x,command.y];
+    }
+    return false;
+  }
+
+  for (const {dims,states} of cases) {
+    const layer=engines.generate(descriptor,dims);
+    const diagonals=layer.folds.filter(fold=>fold.name==='x');
+    assert.equal(diagonals.length,8,'el troquel contiene ocho pliegues diagonales');
+    for (const crease of diagonals) {
+      assert.ok(!cutOverlaps(crease,layer.cuts),
+        'la diagonal '+crease.x1+','+crease.y1+' → '+crease.x2+','+crease.y2+' no es un corte');
+      const endpoints=[[crease.x1,crease.y1],[crease.x2,crease.y2]];
+      const shared=layer.faces.flatMap(source=>{
+        const points=flatPoints(source);
+        const indices=endpoints.map(point=>sourceIndex(points,point));
+        return indices.every(index=>index>=0)?[{name:source.name,indices,points}]:[];
+      });
+      assert.equal(shared.length,2,'cada diagonal debe pertenecer a dos caras');
+      for (const [progress,lid] of states) {
+        const assembled=BoxFold.build('188060',layer,dims,progress,lid);
+        for (let endpoint=0;endpoint<2;endpoint++) {
+          const positions=shared.map(({name,indices,points})=>{
+            const index=indices[endpoint], result=assembled.find(face=>face.name===name);
+            assert.ok(index<result.points.length,name+' conserva el índice original '+index);
+            assert.ok(distance(points[index],endpoints[endpoint])<=tolerance,name+' conserva el vértice plano original');
+            return result.points[index];
+          });
+          near(distance(positions[0],positions[1]),0,tolerance);
+        }
+      }
+    }
+  }
+});
