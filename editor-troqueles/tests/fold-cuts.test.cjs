@@ -4,6 +4,7 @@ const models = require('../dist/assets/modelos.json');
 const capabilities = require('../dist/assets/capacidades-materiales.json');
 const engines = require('../dist/engines.js');
 require('../dist/fold-geometry.js');
+require('../dist/fold-sleeve.js');
 
 const endpointTolerance = 1e-5;
 const overlapTolerance = 0.05;

@@ -10,37 +10,28 @@
     return t * t * (3 - 2 * t);
   }
 
-  function horizontalBounds(points, y) {
-    const intersections = [];
-    for (let i = 0; i < points.length; i++) {
-      const a = points[i], b = points[(i + 1) % points.length];
-      const low = Math.min(a[1], b[1]), high = Math.max(a[1], b[1]);
-      if (Math.abs(a[1] - b[1]) <= EPSILON) {
-        if (Math.abs(y - a[1]) <= EPSILON) intersections.push(a[0], b[0]);
-      } else if (y >= low - EPSILON && y <= high + EPSILON) {
-        const t = Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1])));
-        intersections.push(a[0] + (b[0] - a[0]) * t);
-      }
-    }
-    if (intersections.length < 2) {
-      const nearest = points.reduce((best, point) =>
-        Math.abs(point[1] - y) < Math.abs(best[1] - y) ? point : best, points[0]);
-      return [nearest[0], nearest[0]];
-    }
-    return [Math.min(...intersections), Math.max(...intersections)];
-  }
-
-  // Use the same cross sections for body and end flaps so their curved
-  // creases stay joined throughout the animation. The F panel turns around
-  // the long seam. Only the right end is released by the opening control.
+  // Use the actual circular score for both the body and its two leaves.
+  // A shallow arc can otherwise flatten to a single chord and erase an end.
   const strips = new WeakMap();
-  function pillowStrip(face) {
+  function pillowStrip(face, back, radius, depth) {
     if (strips.has(face)) return strips.get(face);
-    const outline = root.BoxFold.pathPoints(face.dlist);
-    const rows = 48;
+    const {name} = face;
+    const right = name.endsWith('T');
+    const notch = (name === 'FT' || name === 'FB')
+      ? face.dlist.find(p => p.mtd === 'A' && p.rx < radius - .001) : null;
+    const rows = Math.max(48, 2*Math.ceil(back.h/4));
     const sections = Array.from({length:rows+1}, (_,i) => {
       const y = face.y + face.h*i/rows;
-      return [y, ...horizontalBounds(outline, y)];
+      const across = name === 'HL' ? back.y-y-back.h/2 : y-face.y-back.h/2;
+      const rise = Math.max(0, depth/2 - radius + Math.sqrt(Math.max(0,radius**2-across**2)));
+      const left = back.x + rise, end = back.x + back.w - rise;
+      if (name === 'H' || name === 'F' || name === 'HL') return [y, left, end, rise];
+      let width = 2*rise;
+      if (notch && Math.abs(across) <= notch.rx) {
+        const cut = Math.sqrt(Math.max(0,notch.rx**2-across**2));
+        width = Math.max(0, (right ? notch.x-end : left-notch.x) - cut);
+      }
+      return right ? [y, end, end+width, rise] : [y, left-width, left, rise];
     });
     const triangles = [];
     for (let i=0; i<2*rows; i+=2) triangles.push(i,i+2,i+3, i,i+3,i+1);
@@ -63,7 +54,7 @@
     const innerOpen = smoothPhase(lid, .45, 1);
     return layer.faces.map(face => {
       const {name} = face;
-      const {sections, triangles, border} = pillowStrip(face);
+      const {sections, triangles, border} = pillowStrip(face, back, radius, dims.H);
       const front = name.startsWith('F');
       const angle = front ? turn : 0;
       const c = Math.cos(angle), s = Math.sin(angle);
@@ -71,20 +62,18 @@
       const fold = Math.PI/2 * (right ? 1 - (front ? innerOpen : outerOpen) : 1) *
         (front ? smoothPhase(progress,.74,.87) : smoothPhase(progress,.87,1));
       const points = [];
-      for (const [y,left,end] of sections) {
+      for (const [y,left,end,arcHeight] of sections) {
         if (name === 'HL') {
           const d = back.y-y;
           // Follow the curved front panel at the glued seam. A flat tongue
           // would float inside the box and cut through the two end flaps.
           const contact = smoothPhase(progress, .64, .74);
-          const rise = Math.max(0, dims.H/2 - radius + Math.sqrt(Math.max(0, radius**2-(d-back.h/2)**2)));
           const inset = Math.min(1,d) * layer.thickness;
-          const height = -d*Math.sin(glue) - contact * (rise + inset);
+          const height = -d*Math.sin(glue) - contact * (arcHeight + inset);
           for (const x of [left,end]) points.push([x,height,back.y-d*Math.cos(glue)]);
           continue;
         }
-        const across = y - (face.y + face.h/2);
-        const rise = bend * Math.max(0, dims.H/2 - radius + Math.sqrt(Math.max(0,radius**2-across**2)));
+        const rise = bend * arcHeight;
         for (const x of [left,end]) {
           let height = rise, along = x;
           if (name.length > 1) {

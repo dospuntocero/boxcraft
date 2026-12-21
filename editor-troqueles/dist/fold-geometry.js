@@ -473,7 +473,8 @@
     ['BoxFoldCartons', ['112047','112310','10002003','110060','102610']],
     ['BoxFoldFood', ['12109002','180320','15030101','180370']],
     ['BoxFoldSpecial', ['187000','188060']],
-    ['BoxFoldRigid', ['366010']]
+    ['BoxFoldRigid', ['366010']],
+    ['BoxFoldSleeve', ['funda']]
   ].flatMap(([module, ids]) => ids.map(id => [id,module])));
 
   function supports(id) {

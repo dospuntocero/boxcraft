@@ -30,7 +30,7 @@ for (const model of models) {
       const moved = frame => frame.some((face,i) => face.points.some((point,j) =>
         point.some((v,k) => Math.abs(v - faces[i].points[j][k]) > 1e-5)));
       assert.ok(moved(frames[0]), 'the net must fold');
-      assert.equal(moved(frames.at(-1)), id !== '180370', 'opening the lid');
+      assert.equal(moved(frames.at(-1)), id !== '180370' && id !== 'funda', 'opening the lid');
       for (const frame of [...frames, faces]) {
         assert.equal(frame.length, faces.length);
         frame.forEach(({name, points}, i) => {

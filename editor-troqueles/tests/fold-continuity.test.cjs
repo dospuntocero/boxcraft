@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const models = require('../dist/assets/modelos.json');
 const profiles = require('../dist/assets/capacidades-materiales.json');
 const engines = require('../dist/engines.js');
-for (const name of ['geometry','cartons','mailer','food','rigid']) require('../dist/fold-'+name+'.js');
+for (const name of ['geometry','cartons','mailer','food','rigid','sleeve']) require('../dist/fold-'+name+'.js');
 
 const distance = (a,b) => Math.hypot(...a.map((v,i) => b[i]-v));
 

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const models = require('../dist/assets/modelos.json');
 const engines = require('../dist/engines.js');
-for (const file of ['geometry','cartons','mailer','special','rigid','food']) require('../dist/fold-'+file+'.js');
+for (const file of ['geometry','cartons','mailer','special','rigid','food','sleeve']) require('../dist/fold-'+file+'.js');
 
 const sub = (a,b) => a.map((v,i) => v-b[i]);
 const dot = (a,b) => a.reduce((s,v,i) => s+v*b[i],0);
