@@ -129,7 +129,7 @@ function createFoldControls(state, notify) {
     const id = state.selected.id;
     if (model !== id) {
       model = id;
-      lid.closest('label').hidden = id === '180370';
+      lid.closest('label').hidden = id === '180370' || id === 'funda';
       stop();
       get('viewModes').hidden = !supports(id);
       area.querySelector('.mode-badge').hidden = supports(id);

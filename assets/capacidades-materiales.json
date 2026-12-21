@@ -168162,5 +168162,34 @@
     "physicalProfiles": [],
     "geometryStatus": "compiled-parametric",
     "blockedReason": "Solo cartón blanco de 0,5 mm; no hay geometría para otros materiales o espesores."
+  },
+  "funda": {
+    "originalMaterialId": 103,
+    "originalThickness": 0.5,
+    "observedThicknessLimits": [
+      0.5,
+      0.5
+    ],
+    "verifiedThicknessRange": [
+      0.5,
+      0.5
+    ],
+    "onlyManufacturing": true,
+    "offsets": {
+      "inner": {
+        "L": 0,
+        "W": 0,
+        "H": 0
+      },
+      "outer": {
+        "L": 0,
+        "W": 0,
+        "H": 0
+      }
+    },
+    "blockedReason": "Modelo de referencia experimental. Verifica el prototipo antes de fabricar.",
+    "physicalProfiles": [],
+    "samples": [],
+    "geometryStatus": "experimental"
   }
 }

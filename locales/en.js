@@ -306,3 +306,5 @@ Object.assign(globalThis.TallerLocales.en,{"La altura no puede superar un tercio
 Object.assign(globalThis.TallerLocales.en,{"Fondo encajable experimental. Comprueba el cierre con una muestra física.": "Experimental snap-lock bottom. Check the closure with a physical sample."});
 
 Object.assign(globalThis.TallerLocales.en,{"Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar.": "Experimental 0.42 mm paperboard profile. Check the fit before production."});
+
+Object.assign(globalThis.TallerLocales.en,{"La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo.":"The sleeve needs at least 10 mm in length and height, 13 mm in width, and a positive thickness smaller than its length.","Modelo de referencia experimental. Verifica el prototipo antes de fabricar.":"Experimental reference model. Verify the prototype before production.","Funda abierta":"Open sleeve"});

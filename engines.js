@@ -27,6 +27,7 @@
       const {totalX,totalY}=longLockSize(model,dims);
       return [totalX,totalY];
     }
+    if(model.engine==='sleeve')return [2*dims.L+2*dims.W+13,dims.H];
     if(model.engine==='pillow187000')return [dims.L+dims.H,(dims.W>=100?18:15)+2*dims.W];
     if(model.engine==='compiled'){const layer=buildCompiled(model,dims);return [layer.totalX,layer.totalY];}
     if(model.engine==='panel188060')return [135.5+2*dims.L,2*dims.W+dims.H];
@@ -36,6 +37,26 @@
     if(model.engine==='height')return ['totalX','totalY'].map(key=>model.layer[key]+(model.rule.slopes['/'+key]||0)*(dims.H-model.rule.baseH));
     if(model.engine==='panels'&&model.rule.recipe==='10001006')return [12.5+2*dims.L+2*dims.W,dims.H+2*dims.W+21];
     return null;
+  }
+  // Open-ended sleeve. The 13 mm seam follows the Trellis reference layout.
+  function buildSleeve(dims, thickness=.5){
+    const {L,W,H}=dims, glue=13, chamfer=Math.min(H/4,6);
+    if(![L,W,H,thickness].every(Number.isFinite)||L<10||W<glue||H<10||thickness<=0||thickness>=L)
+      throw Error(I18n.t("La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo."));
+    const sizes=[L,W,L,W,glue], faces=[], folds=[];
+    let x=0;
+    for(let i=0;i<sizes.length;i++){
+      const w=sizes[i], name='P'+i;
+      if(i)folds.push({name:'P'+(i-1)+'_'+name,x1:x,y1:0,x2:x,y2:H});
+      const dlist=i===4
+        ?[{mtd:'M',x,y:0},{mtd:'L',x:x+w,y:chamfer},{mtd:'L',x:x+w,y:H-chamfer},{mtd:'L',x,y:H},{mtd:'Z'}]
+        :[{mtd:'M',x,y:0},{mtd:'L',x:x+w,y:0},{mtd:'L',x:x+w,y:H},{mtd:'L',x,y:H},{mtd:'Z'}];
+      faces.push({name,x,y:0,w,h:H,dlist,holes:null});
+      x+=w;
+    }
+    const seamX=x-glue;
+    const cuts=[{mtd:'M',x:0,y:0},{mtd:'L',x:seamX,y:0},{mtd:'L',x,y:chamfer},{mtd:'L',x,y:H-chamfer},{mtd:'L',x:seamX,y:H},{mtd:'L',x:0,y:H},{mtd:'Z'}];
+    return {faces,folds,cuts,holes:[],thickness,totalX:x,totalY:H,bleedline:0};
   }
   // 187000 · pillow box. Local reconstruction derived from the rendered blue cut.
   // Coordinates in mm. The top flap height steps at W=100 (15 -> 18 mm) and the
@@ -368,12 +389,15 @@
     const glue=[line(0,b-.2-bevel),line(0,y+bevel),line(g,y)];
     const cuts=[...lid,...right,...left,...outer,...front,...inner,
       ...back,...glue,close(lid[0]),...slots];
+    // The outer flap ends in two arcs. The adjacent walls share their
+    // endpoints, but approach them along straight edges.
+    const toPoint=p=>line(p.x,p.y);
     const base=point=>line(point,top);
     const faces=[
       face('H',g,top,L,H,[base(g),base(x1),line(x1,b-.2),arc(x1-.4,b,.5),line(g+.4,b),arc(g,b-.2,.5),line(g,y)]),
       face('FR',x1,top,W,H,[base(x1),right[0],right.at(-1),line(x2,y),line(x2,b-.2),line(x2-.4,b),inner.at(-1)]),
-      face('F',x2,y,L,H,[line(x2,y),line(x3,y),outer.at(-1),front[0],front[1],front.at(-4),line(x2,b-.2)]),
-      face('FL',x3,y,W-.5,H,[line(x3,y),left.at(-1),outer[0],outer.at(-2),outer.at(-1)]),
+      face('F',x2,y,L,H,[line(x2,y),line(x3,y),toPoint(outer.at(-1)),front[0],front[1],front.at(-4),line(x2,b-.2)]),
+      face('FL',x3,y,W-.5,H,[line(x3,y),left.at(-1),outer[0],toPoint(outer.at(-2)),outer.at(-1)]),
       face('HT2',g,c,L,W-.75,[base(g),lid[1],lid[2],slots[1],slots[2],line(g+lip,c),line(x1-lip,c),line(x1-lip,c-.25),arc(x1-lip+.5,c-.75,.5),lid[7],lid[8],lid[9]]),
       face('HT1',g,0,L,c,[...lid.slice(2,8),slots[5],slots[6],line(x1-lip,c),line(g+lip,c),line(g+lip,c-.25),arc(g+lip-.5,c-.75,.5,0)]),
       face('FRT',x1,tip,W,dust,right),face('FLT',x3,tip,W-.5,dust,left),
@@ -481,7 +505,7 @@
       else if(Math.abs(value-model.dims[axis])>1e-8)throw Error(I18n.t("Esta medida se conserva en su valor original."));
     }
     const longLock=longBase(model,dims);
-    let layer=longLock?buildLongLock(model,dims):model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
+    let layer=longLock?buildLongLock(model,dims):model.engine==='sleeve'?buildSleeve(dims,physical?.thickness??model.thickness??.5):model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
     const rule=model.rule;
     if(model.engine==='derived')for(const [path,r] of Object.entries(rule.rules))assign(layer,path,r[0]+rule.axes.reduce((sum,axis,i)=>sum+r[i+1]*(dims[axis]-rule.base[i]),0));
     if(model.engine==='panels'&&rule.recipe==='180320')resizeSandwich(layer,dims);
@@ -588,6 +612,6 @@
     }
     return bounds;
   }
-  root.TroquelEngines={generate,fieldBounds,sheetFit,sheetYield,pillow187000:buildPillow187000,panel188060:buildPanel188060,rigid366010:buildRigid366010,rigid366010Pieces:buildRigid366010Pieces,compiled:buildCompiled};
+  root.TroquelEngines={generate,fieldBounds,sheetFit,sheetYield,pillow187000:buildPillow187000,sleeve:buildSleeve,panel188060:buildPanel188060,rigid366010:buildRigid366010,rigid366010Pieces:buildRigid366010Pieces,compiled:buildCompiled};
   if(typeof module!=='undefined')module.exports=root.TroquelEngines;
 })(globalThis);

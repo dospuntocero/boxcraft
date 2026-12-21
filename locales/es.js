@@ -306,3 +306,5 @@ Object.assign(globalThis.TallerLocales.es,{"La altura no puede superar un tercio
 Object.assign(globalThis.TallerLocales.es,{"Fondo encajable experimental. Comprueba el cierre con una muestra física.": "Fondo encajable experimental. Comprueba el cierre con una muestra física."});
 
 Object.assign(globalThis.TallerLocales.es,{"Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar.": "Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar."});
+
+Object.assign(globalThis.TallerLocales.es,{"La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo.":"La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo.","Modelo de referencia experimental. Verifica el prototipo antes de fabricar.":"Modelo de referencia experimental. Verifica el prototipo antes de fabricar.","Funda abierta":"Funda abierta"});
