@@ -39,12 +39,12 @@ Los catálogos de modelos y materiales incluyen restricciones de edición y comp
 
 ## Armado 3D
 
-Desde la biblioteca, abre un modelo marcado **3D** y pulsa **Armado 3D**. Los modelos compatibles son el estuche 10001006, la caja de envío 200010, la autoarmable 150010 y la caja de fondo encajable 102010.
+Los 16 modelos de la biblioteca incluyen **Armado 3D**. Selecciona uno y alterna entre el plano y la vista 3D sin perder las medidas.
 
 - Arrastra la caja o usa las flechas con el visor enfocado. Usa la rueda o los botones de zoom y **Ajustar al lienzo** para volver al encuadre inicial.
-- Pulsa reproducir o mueve **Armado** para recorrer el plegado. **Apertura** lleva la caja al estado armado y abre las solapas superiores o la tapa.
+- Pulsa reproducir o mueve **Armado** para recorrer el plegado. **Apertura** lleva la caja al estado armado y abre las solapas o separa la tapa. El envase de papas fritas (180370) queda abierto por diseño y solo muestra el control de armado.
 - Usa **Medidas** para cambiar el tamaño y el material. La vista se calcula a partir del troquel activo. La descarga sigue siendo el SVG técnico con las capas elegidas.
 
-La vista requiere WebGL 2. Si no está disponible, el plano 2D sigue funcionando. El color es ilustrativo. La animación muestra la secuencia de movimientos, sin simular deformaciones, rozamiento ni colisiones. Comprueba los encajes con una muestra física antes de fabricar.
+La vista requiere WebGL 2. Si no está disponible, el plano 2D sigue funcionando. En la caja rígida (366010) se montan el cartón y el forro de cada pieza. La caja almohada (187000) usa superficies curvas aproximadas. El color es ilustrativo. La animación muestra la secuencia de movimientos, sin simular deformaciones, rozamiento ni colisiones. Comprueba los encajes con una muestra física antes de fabricar.
 
 El visor utiliza los módulos locales de Three.js 0.180.0 (licencia MIT en `dist/vendor/three/LICENSE`), cargados al abrir el modo 3D. Para actualizar la dependencia, sustituye `three.module.min.js` y `three.core.min.js` por los de la misma versión del paquete y conserva la licencia.

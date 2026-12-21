@@ -293,20 +293,91 @@
     }).filter(points => points.length >= 3);
   }
 
+  // Each hinge is expressed in sheet coordinates. The chain from a panel to
+  // its root applies the child's rotation first, then its parent's rotation.
+  const nets = new WeakMap();
+  function prepareNet(layer) {
+    const panels = layer.faces.map(face => ({
+      name:face.name, points:sourceFacePoints(face), holes:sourceHoles(face)
+    }));
+    const links = new Map(panels.map(panel => [panel.name, []]));
+    for (const fold of layer.folds) {
+      if (!fold.name || fold.name === 'x') continue; // continuation of a split crease
+      const names = fold.name.split('_');
+      const prefix = names.length === 3 ? names.shift() + '_' : '';
+      const [from, to] = names.map(name => prefix + name);
+      if (!links.has(from) || !links.has(to)) continue;
+      links.get(from).push({to, fold, sign:1});
+      links.get(to).push({to:from, fold, sign:-1});
+    }
+    const net = {panels, links};
+    nets.set(layer, net);
+    return net;
+  }
+
+  function hingeRotation({fold, sign}, degrees) {
+    const {x1, y1, x2, y2} = fold;
+    const length = Math.hypot(x2-x1, y2-y1);
+    if (!(length > 0) || !Number.isFinite(degrees)) throw Error('Invalid hinge: ' + fold.name);
+    const u = (x2-x1)/length, v = (y2-y1)/length;
+    const angle = sign * degrees * Math.PI / 180;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return ([x,y,z]) => {
+      const along = u*(x-x1) + v*(z-y1);
+      const across = v*(x-x1) - u*(z-y1);
+      const rotated = across*c - y*s;
+      return [x1 + u*along + v*rotated, y*c + across*s, y1 + v*along - u*rotated];
+    };
+  }
+
+  function rig(layer, rootName, angles, orientation = 'floor') {
+    const {panels, links} = nets.get(layer) || prepareNet(layer);
+    const queue = Array.isArray(rootName) ? [...rootName] : [rootName];
+    const paths = new Map(queue.map(name => [name, []]));
+    for (const name of queue) {
+      for (const edge of links.get(name) || []) {
+        if (paths.has(edge.to)) continue;
+        const degrees = angles[edge.fold.name] ?? 0;
+        const path = paths.get(name);
+        paths.set(edge.to, degrees === 0 ? path : [hingeRotation(edge, degrees), ...path]);
+        queue.push(edge.to);
+      }
+    }
+    return panels.map(({name, points, holes}) => {
+      const path = paths.get(name);
+      if (!path) throw Error('Disconnected panel: ' + name);
+      function transform([x,z]) {
+        let p = [x,0,z];
+        for (const rotate of path) p = rotate(p);
+        return orientation === 'wall' ? [p[0],-p[2],p[1]] : p;
+      }
+      return {name, points:points.map(transform), holes:holes.map(ring => ring.map(transform))};
+    });
+  }
+
+  const extensions = new Map([
+    ['BoxFoldMailer150010', ['150010']],
+    ['BoxFoldCartons', ['112047','112310','10002003','110060','102610']],
+    ['BoxFoldFood', ['12109002','180320','15030101','180370']],
+    ['BoxFoldSpecial', ['187000','188060']],
+    ['BoxFoldRigid', ['366010']]
+  ].flatMap(([module, ids]) => ids.map(id => [id,module])));
+
+  function supports(id) {
+    id = String(id);
+    return SUPPORTED.has(id) || (extensions.has(id) && typeof root[extensions.get(id)] === 'function');
+  }
+
   function build(id, layer, dims, progress, lid) {
     id = String(id);
     progress = level(progress, 'progress', 1);
     lid = level(lid, 'lid', 0);
-    if (id === '150010') {
-      if (typeof root.BoxFoldMailer150010 !== 'function') {
-        throw new Error('El módulo fold-mailer.js debe cargarse antes de construir 150010.');
-      }
-      return root.BoxFoldMailer150010(layer, dims, progress, lid);
-    }
-    if (!SUPPORTED.has(id)) throw new Error('Troquel 3D no disponible para ' + id + '.');
+    if (!supports(id)) throw new Error('Troquel 3D no disponible para ' + id + '.');
     if (!layer || !Array.isArray(layer.faces) || !dims || typeof dims !== 'object') {
       throw new TypeError('BoxFold.build necesita layer.faces y dims.');
     }
+    if (id === '150010') return root.BoxFoldMailer150010(layer, dims, progress, lid);
+    if (extensions.has(id)) return root[extensions.get(id)](id, layer, dims, progress, lid);
     const geometry = buildFrames(layer, progress);
     return layer.faces.map(face => {
       const points = sourceFacePoints(face).map(([x, y]) => mapFacePoint(face, { x, y }, geometry, lid));
@@ -315,5 +386,5 @@
     });
   }
 
-  root.BoxFold = { build, pathPoints };
+  root.BoxFold = { build, pathPoints, phase, rig, supports };
 })(globalThis);

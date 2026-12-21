@@ -5,7 +5,7 @@ function createFoldControls(state, notify) {
   const play = get('foldPlay');
   const progress = get('foldProgress');
   const lid = get('lidProgress');
-  const supports = id => ['150010', '200010', '10001006', '102010'].includes(id);
+  const supports = BoxFold.supports;
   let active = false, model, viewer, loading, frame, start, drag;
   let zoom = 1, yaw, pitch;
 
@@ -27,9 +27,14 @@ function createFoldControls(state, notify) {
     get('zoomLabel').textContent = Math.round(100 * zoom) + '%';
     draw();
   }
-  function fit() {
-    yaw = .62;
+  function resetCamera() {
+    // Face the opening, which is at the far end of the hexagonal net.
+    yaw = model === '188060' ? Math.PI + .62 : .62;
     pitch = .47;
+    zoom = 1;
+  }
+  function fit() {
+    resetCamera();
     setZoom(1);
   }
   function stop() {
@@ -77,7 +82,7 @@ function createFoldControls(state, notify) {
     }
     if (!viewer) {
       try {
-        loading ??= import('./fold-view.js?v=1').then(module => module.createViewer(canvas));
+        loading ??= import('./fold-view.js?v=4').then(module => module.createViewer(canvas));
         viewer = await loading;
         get('foldLoading').hidden = true;
       } catch (error) {
@@ -94,6 +99,7 @@ function createFoldControls(state, notify) {
     const id = state.selected.id;
     if (model !== id) {
       model = id;
+      lid.closest('label').hidden = id === '180370';
       stop();
       get('viewModes').hidden = !supports(id);
       area.querySelector('.mode-badge').hidden = supports(id);
@@ -101,7 +107,7 @@ function createFoldControls(state, notify) {
       lid.value = 0;
       if (!supports(id)) setMode(false);
       if (active) fit();
-      else { yaw = .62; pitch = .47; zoom = 1; }
+      else resetCamera();
     }
     update();
   }

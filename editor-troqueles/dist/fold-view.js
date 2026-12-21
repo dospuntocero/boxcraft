@@ -13,7 +13,37 @@ function panelFrame(points, a, b) {
   return new T.Matrix4().makeBasis(axis, up, normal).setPosition(origin);
 }
 
+// Curved stock cannot be moved by a rigid frame. Keep one indexed mesh
+// per surface and update the vertex buffer as the sheet bends.
+function makeCurvedPanel(face, material, outline) {
+  const geometry = new T.BufferGeometry();
+  const position = new T.BufferAttribute(new Float32Array(3 * face.points.length), 3);
+  position.setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('position', position);
+  geometry.setIndex(face.triangles);
+  const mesh = new T.Mesh(geometry, material);
+  if (outline && face.border) {
+    const edge = new T.BufferGeometry();
+    edge.setAttribute('position', position);
+    edge.setIndex(face.border);
+    const line = new T.LineLoop(edge, outline);
+    line.frustumCulled = false;
+    mesh.add(line);
+  }
+  mesh.name = face.name;
+  mesh.castShadow = mesh.receiveShadow = true;
+  function update(points) {
+    points.forEach(([x,y,z], i) => position.setXYZ(i,x,y,z));
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+  }
+  update(face.points);
+  return {mesh, update};
+}
+
 export function makePanel(face, thickness, materials, outline) {
+  if (face.triangles) return makeCurvedPanel(face, materials[0], outline);
   const {points} = face;
   const origin = vector(points[0]);
   const offsets = points.map(p => vector(p).sub(origin));
@@ -64,6 +94,8 @@ export function createViewer(canvas) {
   floor.receiveShadow = true;
   scene.add(box, key, floor, new T.HemisphereLight(0xf5f8ff, 0xfff9f2, 1.65));
   const materials = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial()];
+  const curvedMaterial = new T.MeshLambertMaterial({side:T.DoubleSide});
+  const boardMaterials = [new T.MeshLambertMaterial({color:0xc8c3b8}), materials[1]];
   const outline = new T.LineBasicMaterial({color:0x4d3823, transparent:true, opacity:.28, depthWrite:false});
   for (const material of materials) {
     material.polygonOffset = true;
@@ -79,17 +111,24 @@ export function createViewer(canvas) {
       const kraft = /kraft|corrugad|corrugat|onda|flute/i.test(material?.group + ' ' + material?.name);
       materials[0].color.set(kraft ? 0xc69b6b : 0xf4f1e9);
       materials[1].color.set(kraft ? 0x886345 : 0xbab3a7);
+      curvedMaterial.color.copy(materials[0].color);
       box.clear();
       for (const {mesh} of panels) mesh.traverse(object => object.geometry.dispose());
-      panels = faces.map(face => makePanel(face, state.physical.thickness, materials, outline));
+      panels = faces.map(face => {
+        const stock = face.triangles ? [curvedMaterial] : face.board ? boardMaterials : materials;
+        return makePanel(face, face.thickness ?? state.physical.thickness, stock, outline);
+      });
       for (const {mesh} of panels) box.add(mesh);
       layer = state.layer;
     }
     bounds.makeEmpty();
     faces.forEach(({points}, i) => {
-      const {mesh, a, b} = panels[i];
-      mesh.matrix.copy(panelFrame(points, a, b));
-      mesh.matrixWorldNeedsUpdate = true;
+      const {mesh, a, b, update} = panels[i];
+      if (update) update(points);
+      else {
+        mesh.matrix.copy(panelFrame(points, a, b));
+        mesh.matrixWorldNeedsUpdate = true;
+      }
       for (const point of points) bounds.expandByPoint(vector(point));
     });
     const scale = 2 / bounds.getSize(new T.Vector3()).length();

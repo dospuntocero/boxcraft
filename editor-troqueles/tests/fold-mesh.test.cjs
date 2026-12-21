@@ -3,13 +3,20 @@ const assert = require('node:assert/strict');
 const models = require('../dist/assets/modelos.json');
 const capabilities = require('../dist/assets/capacidades-materiales.json');
 const engines = require('../dist/engines.js');
-require('../dist/fold-geometry.js');
-require('../dist/fold-mailer.js');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
 
-for (const id of ['10001006', '102010', '200010', '150010']) {
+// Test the same modules and load order as the published editor.
+const html = readFileSync(join(__dirname, '../dist/index.html'), 'utf8');
+for (const [,file] of html.matchAll(/<script src="(fold-[a-z-]+\.js)(?:\?[^"]*)?"/g)) {
+  require('../dist/' + file);
+}
+
+for (const model of models) {
+  const {id} = model;
   test(id + ': all material profiles produce finite, triangulated 3D panels', async () => {
     const {makePanel} = await import('../dist/fold-view.js');
-    const model = models.find(m => m.id === id);
+    assert.ok(BoxFold.supports(id));
     const cap = capabilities[id];
     const dims = model.initialDims || model.dims;
     const original = {layer:engines.generate(model, dims), thickness:cap.originalThickness};
@@ -18,10 +25,32 @@ for (const id of ['10001006', '102010', '200010', '150010']) {
       const size = profile === original ? dims : model.dims;
       const faces = BoxFold.build(id, layer, size, 1, 0);
       assert.equal(faces.length, layer.faces.length);
-      for (const face of faces) {
-        const {mesh} = makePanel(face, thickness, []);
+      const frames = [[0,0],[.4,0],[.8,0],[1,1]].map(([p,lid]) =>
+        BoxFold.build(id, layer, size, p, lid));
+      const moved = frame => frame.some((face,i) => face.points.some((point,j) =>
+        point.some((v,k) => Math.abs(v - faces[i].points[j][k]) > 1e-5)));
+      assert.ok(moved(frames[0]), 'the net must fold');
+      assert.equal(moved(frames.at(-1)), id !== '180370', 'opening the lid');
+      for (const frame of [...frames, faces]) {
+        assert.equal(frame.length, faces.length);
+        frame.forEach(({name, points}, i) => {
+          assert.equal(name, faces[i].name);
+          assert.equal(points.length, faces[i].points.length);
+          assert.ok(points.every(p => p.length === 3 && p.every(Number.isFinite)));
+        });
+      }
+      for (const [i,face] of faces.entries()) {
+        const {mesh,update} = makePanel(face, face.thickness ?? thickness, []);
         const {geometry} = mesh;
-        assert.ok(geometry.groups[0]?.count >= 6, face.name + ' needs both caps');
+        if (face.triangles) {
+          assert.ok(geometry.index.count >= 3 && geometry.index.count % 3 === 0);
+          assert.ok(geometry.index.array.every(j => j < face.points.length));
+          for (const frame of frames) {
+            assert.deepEqual(frame[i].triangles, face.triangles);
+            update(frame[i].points);
+            assert.ok(geometry.attributes.normal.array.every(Number.isFinite));
+          }
+        } else assert.ok(geometry.groups[0]?.count >= 6, face.name + ' needs both caps');
         assert.ok(geometry.attributes.position.array.every(Number.isFinite));
         geometry.dispose();
       }
@@ -50,5 +79,23 @@ test('edited dimensions keep panel vertices rigid during assembly and opening', 
           assert.ok(Math.abs(value - original[j]) < 1e-6, id + ' ' + name));
       });
     }
+  }
+});
+
+test('closed cartons contain the bottom tabs and keep the roof, handle and hanger upright', () => {
+  for (const [id, extraHeight] of Object.entries({
+    '112047':35, '112310':70, '10002003':38, '110060':0, '102610':0
+  })) {
+    const model = models.find(m => m.id === id);
+    const dims = model.initialDims || model.dims;
+    const layer = engines.generate(model, dims);
+    const points = BoxFold.build(id, layer, dims, 1, 0).flatMap(f => f.points);
+    const span = axis => {
+      const values = points.map(p => p[axis]);
+      return Math.max(...values) - Math.min(...values);
+    };
+    assert.ok(Math.abs(span(0) - dims.L) < 1, id + ' length');
+    assert.ok(Math.abs(span(2) - dims.W) < 1, id + ' width');
+    assert.ok(span(1) >= dims.H + extraHeight - .01, id + ' height');
   }
 });
