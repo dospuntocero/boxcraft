@@ -5,7 +5,17 @@
 
   function cakeBox(layer, progress, lid) {
     const body = phase(progress, 0, 0.38);
-    const corners = phase(progress, 0.14, 0.52);
+    // Each corner has two 30° triangles between walls flared by 15°.
+    // Keep their common crease in the diagonal symmetry plane while both
+    // walls rise. The positive root tucks the gusset inside the tray.
+    const rad = Math.PI / 180;
+    const wall = 75 * body;
+    const c = Math.cos(15 * rad), s = Math.sin(15 * rad);
+    const x = Math.cos(wall * rad), y = Math.sin(wall * rad);
+    const a = c + s * x, spread = c * x - s;
+    const acos = v => Math.acos(Math.max(-1, Math.min(1, v)));
+    const tuck = body ? (Math.atan2(y, a) + acos(Math.sqrt(3) * spread / Math.hypot(a, y))) / rad : 0;
+    const diagonal = body ? -2 * acos(Math.SQRT2 * spread) / rad : 0;
     const opening = phase(lid, 0.22, 1);
     const sideOpening = phase(lid, 0, 0.22);
     const cover = phase(progress, 0.42, 0.82) * (1 - opening);
@@ -13,19 +23,19 @@
     const sideClosures = phase(progress, 0.94, 1) * (1 - sideOpening);
     return root.BoxFold.rig(layer, 'F', {
       // Main tray walls rise from the bottom panel.
-      F_FT: -75 * body,
-      F_FB: -75 * body,
-      F_FL: -75 * body,
-      F_FR: -75 * body,
+      F_FT: -wall,
+      F_FB: -wall,
+      F_FL: -wall,
+      F_FR: -wall,
       // The diagonal corner pieces turn in to support the lid and corners.
-      FT_FTL: 90 * corners,
-      FT_FTR: 90 * corners,
-      FB_FBL: 90 * corners,
-      FB_FBR: 90 * corners,
-      FTL_FLT: 179.8 * corners,
-      FTR_FRT: 179.8 * corners,
-      FBL_FLB: 179.8 * corners,
-      FBR_FRB: 179.8 * corners,
+      FT_FTL: tuck,
+      FT_FTR: tuck,
+      FB_FBL: tuck,
+      FB_FBR: tuck,
+      FTL_FLT: diagonal,
+      FTR_FRT: diagonal,
+      FBL_FLB: diagonal,
+      FBR_FRB: diagonal,
       // FT1/FB1 form the two cover leaves. The end leaves tuck over them.
       FT_FT1: -105 * cover,
       FB_FB1: -105 * cover,
