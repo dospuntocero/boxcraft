@@ -85,7 +85,8 @@
     if (!sweep && delta > 0) delta -= Math.PI * 2;
     if (sweep && delta < 0) delta += Math.PI * 2;
 
-    const steps = Math.max(1, Math.min(24, Math.ceil(Math.abs(delta) / (Math.PI / 12))));
+    // Round off angular noise so mirrored quarter-circles have the same sample count.
+    const steps = Math.max(1, Math.min(24, Math.ceil(Math.abs(delta) / (Math.PI / 12) - 1e-7)));
     const points = [];
     for (let i = 1; i <= steps; i++) {
       const angle = startAngle + delta * i / steps;
@@ -176,9 +177,10 @@
       const at = j=>order[sign>0 ? j : corner-j];
       const base = p[at(0)];
       const offset = j=>Math.abs(flat[at(j)][1]-flat[at(0)][1]);
-      const height = offset(1);
+      // Some profiles end the semicircle exactly at the shoulder. Locate
+      // the first peak and valley even when the notch has no relief arc.
       let j=1;
-      while (j<corner/2 && offset(j+1)>=height-.01) j++;
+      while (j<corner/2 && offset(j+1)>=offset(j)) j++;
       while (j<corner/2 && offset(j+1)<offset(j)) j++;
       if (j>=corner/2) continue;
       const rise = offset(j), width = Math.abs(flat[at(j)][0]-flat[at(0)][0]);
@@ -209,6 +211,34 @@
     face.panels=[grip,...panels];
     // Keep the hole vertices in the same dynamic position buffer.
     for (const ring of face.holes) p.push(...ring);
+  }
+
+  // Long tongues flex against the receiving wall during insertion. Each
+  // rounded corner has six arc segments. Pair matching vertices on the two
+  // sides to preserve strip lengths and leave the scored edge untouched.
+  function guideTongue(face,length,rim,wall,progress,bottom=false) {
+    const {points}=face;
+    const up=bottom ? -1 : 1;
+    const n=points.length;
+    const index=i=>bottom ? (n-16+i)%n : i;
+    const at=i=>points[index(i)];
+    const root=at(0);
+    const weight=phase(progress,0,.3)*phase(up*(root[1]-rim),0,length*.1);
+    let previous=root;
+    for (let i=1;i<=7;i++) {
+      const p=at(i), base=at(i-1);
+      const span=Math.hypot(p[1]-previous[1],p[2]-previous[2]);
+      const amount=weight*phase(up*(rim-p[1]),-length*.7,-length*.1);
+      previous=p.slice();
+      if (!amount) continue;
+      const dz=Math.max(-span,Math.min(span,p[2]+amount*(wall-p[2])-base[2]));
+      p[2]=at(15-i)[2]=base[2]+dz;
+      p[1]=at(15-i)[1]=base[1]-up*Math.sqrt(Math.max(0,span*span-dz*dz));
+    }
+    face.border=points.map((_,i)=>i);
+    face.panels=[face.border.slice(15).concat(0).map(index)];
+    for (let i=0;i<7;i++) face.panels.push([i,i+1,14-i,15-i].map(index));
+    return face;
   }
 
   function buildFrames(id, layer, progress) {
@@ -303,8 +333,12 @@
     const parentAngle = directFlapAngle(parent.name, parentSide, geometry, lid);
     const sign = parentSide === 'top' ? 1 : -1;
     const initial = parentSide === 'top' ? 22 * geometry.largeProgress : 0;
+    // Snap-lock lids shorten the cover for the receiving wall. Use that
+    // measured recess for the tongue, including the longer die regimes.
+    const clearance = geometry.id === '102010'
+      ? Math.max(.5,geometry.byName.get('FR').w-parent.h) : .5;
     const childAngle = sign * tuckAngle(sign * parentAngle * 180 / Math.PI,
-      parent.h, geometry.byName.get(name).h, initial) * Math.PI / 180;
+      parent.h, geometry.byName.get(name).h, initial, clearance) * Math.PI / 180;
     return {
       parent,
       side: descriptor.side,
@@ -461,9 +495,13 @@
     return layer.faces.map(face => {
       const points = sourceFacePoints(face).map(([x, y]) => mapFacePoint(face, { x, y }, geometry, lid));
       const holes = sourceHoles(face).map(hole => hole.map(([x, y]) => mapFacePoint(face, { x, y }, geometry, lid)));
+      if (id==='102010' && face.name==='HT1' && face.h**2 > 4.5*geometry.byName.get('HT2').h) {
+        return guideTongue({points,holes,name:face.name},face.h,geometry.byName.get('F').h,
+          geometry.byName.get('FR').w,geometry.largeProgress);
+      }
       return { points, holes, name: String(face.name || '') };
     });
   }
 
-  root.BoxFold = { build, pathPoints, phase, rig, supports, tuckAngle, bendEars };
+  root.BoxFold = { build, pathPoints, phase, rig, supports, tuckAngle, bendEars, guideTongue };
 })(globalThis);

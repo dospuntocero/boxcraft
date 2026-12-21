@@ -136,3 +136,90 @@ test('188060 closes inside the bevel span and stops at contact for oversized fla
     assert.ok(Math.abs(tip('TT')-(W<=60?0:box/2))<1e-6);
   }
 });
+
+// Use the same selection path as the editor. A captured stock profile may
+// lock one or all dimensions, or use a different die from the reference.
+const Materials=require('../dist/materials.js');
+const stock=require('../dist/assets/materiales.json').materials;
+const capabilities=require('../dist/assets/capacidades-materiales.json');
+for (const source of models) {
+  test(source.id+' clearance after changing stock and individual dimensions',()=>{
+    const cap=capabilities[source.id];
+    const model={...source,bounds:source.expandedBounds||source.bounds,materialCapability:cap};
+    const base=model.initialDims||model.dims;
+    let resized=0;
+    for (const material of Materials.compatible(cap,stock)) {
+      for (const thickness of Materials.thicknesses(cap,material)) {
+        const physical={materialId:material.id,thickness};
+        const {bounds}=Materials.modelFor(model,physical);
+        const sizes=[base];
+        for (const axis of Object.keys(base)) {
+          const range=bounds?.[axis];
+          if (!range || range[0]===range[1]) continue;
+          const factor=model.id==='200010'||axis==='H' ? .9 : 1.1;
+          sizes.push({...base,[axis]:base[axis]*factor});
+          resized++;
+        }
+        for (const dims of sizes) {
+          const layer=Materials.generate(model,dims,physical,stock);
+          const label=JSON.stringify({id:model.id,physical,dims});
+          assert.ok(Math.abs(layer.thickness-thickness)<1e-7,label);
+          const margin=model.id==='366010' ? .15 : thickness;
+          // Sample brief contacts at the same 1% resolution as the sliders.
+          const steps=['150010','10002003','102010','102610','112310','15030101'].includes(model.id)?100:20;
+          for (let i=1;i<=2*steps;i++) {
+            const p=Math.min(i/steps,1), lid=Math.max(0,i/steps-1);
+            const faces=BoxFold.build(model.id,layer,dims,p,lid);
+            assert.equal(faces.length,layer.faces.length,label);
+            assert.ok(faces.every(f=>f.points.length>=3 && f.points.every(v=>v.every(Number.isFinite))),label);
+            assert.deepEqual(crossings(faces,margin+1e-6,model.id),[],label+' at '+p+'/'+lid);
+          }
+        }
+      }
+    }
+    assert.ok(resized>0);
+  });
+}
+
+test('12109002 seats the handle slots with different tray proportions',()=>{
+  const source=models.find(m=>m.id==='12109002');
+  const model={...source,bounds:source.expandedBounds};
+  for (const dims of [{L:150,W:140,H:120},{L:260,W:140,H:120},{L:200,W:140,H:90}]) {
+    const layer=engines.generate(model,dims);
+    for (let i=85;i<=123;i++) {
+      const faces=BoxFold.build(model.id,layer,dims,Math.min(i/100,1),Math.max(0,i/100-1));
+      assert.deepEqual(crossings(faces,layer.thickness+1e-6,model.id),[],JSON.stringify(dims)+' at '+i);
+    }
+  }
+});
+
+test('12109002 stops before forcing overlapping handle radii or a short slot',()=>{
+  const source=models.find(m=>m.id==='12109002');
+  const model={...source,bounds:source.expandedBounds};
+  for (const dims of [{L:50,W:140,H:120},{L:200,W:140,H:40}]) {
+    const layer=engines.generate(model,dims);
+    const {limit}=BoxFoldFoodFit(layer);
+    assert.ok(limit<1);
+    const closed=BoxFold.build(model.id,layer,dims,1,0);
+    assert.deepEqual(closed,BoxFold.build(model.id,layer,dims,limit,0));
+    assert.deepEqual(crossings(closed,layer.thickness+1e-6,model.id),[]);
+  }
+});
+
+test('102010 guides the long tongue past the dust flaps without stretching it',()=>{
+  const source=models.find(m=>m.id==='102010');
+  const model={...source,bounds:source.expandedBounds};
+  for (const dims of [{L:250,W:20,H:161.1},{L:200,W:60.6,H:161.1}]) {
+    const layer=engines.generate(model,dims);
+    const strips=faces=>{
+      const p=faces.find(f=>f.name==='HT1').points;
+      return p.slice(1,8).map((v,i)=>Math.hypot(...sub(v,p[i])));
+    };
+    const original=strips(BoxFold.build(model.id,layer,dims,0,0));
+    for (let i=70;i<=170;i++) {
+      const faces=BoxFold.build(model.id,layer,dims,Math.min(i/100,1),Math.max(0,i/100-1));
+      assert.deepEqual(crossings(faces,layer.thickness+1e-6,model.id),[],JSON.stringify(dims)+' at '+i);
+      strips(faces).forEach((value,k)=>assert.ok(Math.abs(value-original[k])<1e-6));
+    }
+  }
+});

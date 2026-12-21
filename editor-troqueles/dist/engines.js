@@ -389,6 +389,87 @@
       fold('FL_FLB',outer[0],outer.at(-2)),fold('HT2_HT1',line(g+lip,c),line(x1-lip,c))];
     return {faces,cuts,folds,holes:[],thickness:.5,totalX:x4,totalY:end,lockTabs:double?2:1};
   }
+  // The 0.42 mm mailer has parametric cuts and creases but static painted
+  // contours. Reuse the corresponding die vertices, including the slot cuts.
+  function resizeCardFaces(layer){
+    const c=layer.cuts;
+    const end=(name,n)=>{
+      const fold=layer.folds.find(f=>f.name===name);
+      return {x:fold['x'+n],y:fold['y'+n]};
+    };
+    const back=end('HB_HBL',2),left=end('H_L',1);
+    const contours={
+      F:[82,8,15,75,82,82],
+      FL:[75,76,77,78,79,80,81,82,75,75],
+      FR:[15,8,9,10,11,12,13,14,15,15],
+      FT:[0,1,2,3,6,7,8,82,83,84,0,0],
+      FTL:[84,85,86,87,84,84], FTR:[6,3,4,5,6,6],
+      FB:[66,68,73,74,75,15,16,17,22,23,66,66],
+      FBL:[68,69,70,71,72,73,68,68], FBR:[22,17,18,19,20,21,22,22],
+      HB:[39,40,45,back,50,51,39,39],
+      HBL:[back,46,47,48,49,50,back,back], HBR:[45,40,41,42,43,44,45,45],
+      HL:[52,53,54,55,56,57,58,59,60,61,62,63,64,65,52,52],
+      HR:[37,24,25,26,27,28,29,30,31,32,33,34,35,36,37,37],
+      H:[66,23,89,90,91,92,97,98,99,100,38,left,104,103,102,101,96,95,94,93,66,66],
+      L:[left,52,65,66,93,94,95,96,101,102,103,104,left,left],
+      R:[38,100,99,98,97,92,91,90,89,23,24,37,38,38]
+    };
+    for(const face of layer.faces){
+      face.dlist=contours[face.name].map((index,i)=>{
+        const p=typeof index==='number'?c[index]:index;
+        const command=face.dlist[i];
+        if(command.mtd==='A')return {...p};
+        return {mtd:command.mtd,x:p.x,y:p.y};
+      });
+    }
+  }
+  // 180320 has two coordinate frames. The window spans W perpendicular to
+  // the hypotenuse. Stretching the sheet along X/Y skews that hinge.
+  function resizeSandwich(layer,dims){
+    const dl=dims.L-120,dw=dims.W-75,q=dw*Math.SQRT1_2;
+    if(!dl&&!dw)return;
+    const top=[dw,q],base=[dw,q+dl],tip=[dw+dl,q+dl];
+    const far=[dw+q,0],right=[dw+q+dl,0],corner=[dw+q+dl,dl];
+    const foot=[dw,q+dl+dw],lower=[dw+dl,q+dl+dw];
+    const tongue=[dw+dl/2,foot[1]],catchTab=[dw+q+dl/2,0];
+    const leftSlot=[0,q+dl/2],rightSlot=[right[0],dl/2];
+    // Contour runs of the reference die, then the four split slots and nick.
+    // Keep tongue lengths, slit sizes, corner radii and seam offsets fixed.
+    const runs=[[0,base],[2,[0,base[1]]],[4,[0,q]],[7,top],[10,far],
+      [18,catchTab],[20,right],[24,corner],[26,tip],[27,lower],[35,tongue],
+      [38,foot],[44,base],[48,tongue],[52,catchTab],[56,leftSlot],[60,rightSlot],[62,top]];
+    const key=(x,y)=>Math.round(x*1e5)+','+Math.round(y*1e5);
+    const shifts=new Map();
+    layer.cuts.forEach(({x,y},i)=>shifts.set(key(x,y),runs.find(([end])=>i<=end)[1]));
+    // The creases stop halfway across each notch, between cut vertices.
+    for(const [i,delta] of [[0,leftSlot],[9,rightSlot]]){
+      const a=layer.folds[i],b=layer.folds[i+1];
+      shifts.set(key(a.x2,a.y2),delta);
+      shifts.set(key(b.x1,b.y1),delta);
+    }
+    function move(point,suffix=''){
+      const x='x'+suffix,y='y'+suffix;
+      const [dx,dy]=shifts.get(key(point[x],point[y]));
+      point[x]+=dx;point[y]+=dy;
+    }
+    function windowPath(path){
+      for(const p of path){
+        const along=p.x+p.y>295?dl:0,across=p.x-p.y>65?q:0;
+        p.x+=dw+along+across;p.y+=q+along-across;
+      }
+    }
+    for(const p of layer.cuts)move(p);
+    for(const fold of layer.folds){move(fold,1);move(fold,2);}
+    layer.holes.forEach(windowPath);
+    for(const face of layer.faces){
+      for(const p of face.dlist)move(p);
+      face.holes?.forEach(windowPath);
+      const xs=face.dlist.map(p=>p.x),ys=face.dlist.map(p=>p.y);
+      face.x=Math.min(...xs);face.y=Math.min(...ys);
+      face.w=Math.max(...xs)-face.x;face.h=Math.max(...ys)-face.y;
+    }
+    layer.totalX+=corner[0];layer.totalY+=foot[1];
+  }
   function generate(model,dims,physical){
     if(physical&&model.materialCapability){
       const cap=model.materialCapability;
@@ -403,15 +484,15 @@
     let layer=longLock?buildLongLock(model,dims):model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
     const rule=model.rule;
     if(model.engine==='derived')for(const [path,r] of Object.entries(rule.rules))assign(layer,path,r[0]+rule.axes.reduce((sum,axis,i)=>sum+r[i+1]*(dims[axis]-rule.base[i]),0));
-    if(model.engine==='panels'){
+    if(model.engine==='panels'&&rule.recipe==='180320')resizeSandwich(layer,dims);
+    else if(model.engine==='panels'){
       // Piecewise panel coordinates keep the glue strip and terminal tongues fixed.
       // This is a local reconstruction, not the original server's formula.
       const L=dims.L,W=dims.W,H=dims.H;
-      const xOld=rule.recipe==='10001006'?[0,13,53,93,133,172.5]:[0,20,94.5,214.5,model.layer.totalX];
-      const xNew=rule.recipe==='10001006'?[0,13,13+L,13+L+W,13+2*L+W,12.5+2*L+2*W]:[0,20,W+19.5,W+19.5+L,W+19.5+L+(model.layer.totalX-214.5)*W/75];
-      const top=82.37794000823277*W/75;
-      const yOld=rule.recipe==='10001006'?[0,11,50.25,180.25,220,231]:[0,82.37794000823277,202.37794000823277,277.37794000823277,289.37794000823277];
-      const yNew=rule.recipe==='10001006'?[0,11,W+10.25,H+W+10.25,H+2*W+10,H+2*W+21]:[0,top,top+L,top+L+W,top+L+W+12];
+      const xOld=[0,13,53,93,133,172.5];
+      const xNew=[0,13,13+L,13+L+W,13+2*L+W,12.5+2*L+2*W];
+      const yOld=[0,11,50.25,180.25,220,231];
+      const yNew=[0,11,W+10.25,H+W+10.25,H+2*W+10,H+2*W+21];
       function map(v,from,to){let i=0;while(i<from.length-2&&v>from[i+1])i++;return to[i]+(v-from[i])*(to[i+1]-to[i])/(from[i+1]-from[i]);}
       const mx=v=>map(v,xOld,xNew),my=v=>map(v,yOld,yNew);
       function transform(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(transform);return;}
@@ -441,9 +522,8 @@
       }
     }
     if(cardMailer(model)){
-      // The fixed capture includes painted faces. Only its cut, fold and panel bounds are parametric.
       if(Object.keys(model.dims).every(k=>dims[k]===model.dims[k]))layer=clone(model.layer);
-      else for(const face of layer.faces)delete face.dlist;
+      else resizeCardFaces(layer);
       if([27,29,31,33,35].some(i=>layer.cuts[i].y-layer.cuts[i-1].y<.001)||
          layer.faces.some(f=>f.w<=0||f.h<=0)||
          layer.cuts.some(c=>c.mtd!=='Z'&&(c.x<-.001||c.y<-.001||c.x>layer.totalX+.001||c.y>layer.totalY+.001)))
@@ -459,6 +539,8 @@
     if(model.materialWidthMm&&layer.totalX>model.materialWidthMm+1e-7)throw Error(`${I18n.t("El ancho del plano (")}${Number(layer.totalX.toFixed(3))} ${I18n.t("mm) supera el material de")} ${model.materialWidthMm} ${I18n.t("mm. Reduce longitud o anchura.")}`);
     if(model.materialSheetMm&&!sheetFit(layer.totalX,layer.totalY,model.materialSheetMm))throw Error(`${I18n.t("El plano de")} ${Number(layer.totalX.toFixed(2))} × ${Number(layer.totalY.toFixed(2))} ${I18n.t("mm no cabe en el pliego de")} ${model.materialSheetMm.join(' × ')} ${I18n.t("mm, tampoco girado. Reduce las medidas.")}`);
     function inspect(value){if(typeof value==='number'&&!Number.isFinite(value))throw Error(I18n.t("Estas medidas no producen una geometría válida."));if(value&&typeof value==='object'){for(const [key,v] of Object.entries(value)){if((key==='rx'||key==='ry')&&v<0)throw Error(I18n.t("Estas medidas producen un radio negativo."));inspect(v);}}}inspect(layer);
+    // Captured material profiles may omit stock thickness from the layer.
+    if(model.materialCapability&&physical)layer.thickness??=physical.thickness;
     return layer;
   }
   function fieldBounds(model,dims,axis){

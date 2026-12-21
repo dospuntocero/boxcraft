@@ -60,3 +60,39 @@ for (const model of models.filter(m=>!['187000','188060'].includes(m.id))) {
     for (const {layer} of profiles[model.id].physicalProfiles) checkCreases(model,layer,model.dims);
   });
 }
+
+test('180320 keeps a square end and centers the window as length and width vary independently',()=>{
+  const source=models.find(m=>m.id==='180320');
+  const model={...source,bounds:source.expandedBounds};
+  for (const L of [90,120,180]) for (const W of [56.25,75,112.5]) {
+    const dims={L,W}, layer=engines.generate(model,dims);
+    checkCreases(model,layer,dims);
+    const faces=BoxFold.build(model.id,layer,dims,1,0);
+    const points=name=>faces.find(f=>f.name===name).points;
+    const depth=points('B')[0][2];
+    for (const p of points('L')) assert.ok(Math.abs(p[2]-depth-W)<1e-6);
+    assert.ok(Math.abs(points('R')[0][1]-L)<1e-6);
+    assert.deepEqual(layer.faces.find(f=>f.name==='F').holes,layer.holes);
+    const hole=faces.find(f=>f.name==='F').holes[0];
+    const edges=hole.map(p=>p[2]-depth);
+    assert.ok(Math.abs(Math.min(...edges)+Math.max(...edges)-W)<1e-6);
+    assert.ok(Math.min(...edges)>0 && Math.max(...edges)<W);
+  }
+});
+
+test('150010 rebuilds the paperboard contours from the resized cuts and slots',()=>{
+  const Materials=require('../dist/materials.js');
+  const stock=require('../dist/assets/materiales.json').materials;
+  const model={...models.find(m=>m.id==='150010'),materialCapability:profiles['150010']};
+  for (const dims of [{L:100,W:51,H:40},{L:300,W:180,H:55},{L:315,W:202,H:60}]) {
+    const layer=Materials.generate(model,dims,{materialId:102,thickness:.42},stock);
+    checkCreases(model,layer,dims);
+    for (const face of layer.faces) {
+      assert.ok(face.dlist.length>3);
+      for (const p of face.dlist) {
+        assert.ok(p.x>=0 && p.x<=layer.totalX+1e-6 && p.y>=0 && p.y<=layer.totalY+1e-6);
+        if (p.mtd==='A') assert.ok(p.rx>0 && p.ry>0);
+      }
+    }
+  }
+});

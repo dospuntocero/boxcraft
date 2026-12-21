@@ -44,3 +44,20 @@ for (const thickness of [1.5, 1.75, 2, 2.25, 2.5]) {
     }
   });
 }
+
+test('366010 paper returns fit between the inner walls of both trays',()=>{
+  for (const thickness of [1.5,1.75,2,2.25,2.5]) {
+    for (const dims of [{L:160,W:80,H:30},{L:220,W:140,H:70}]) {
+      const layer=engines.generate(model,dims,{thickness});
+      const faces=BoxFold.build(model.id,layer,dims,1,0);
+      for (const tray of ['FP_B','TP_T']) {
+        const points=side=>faces.find(f=>f.name===tray+side+'2').points;
+        const left=points('L')[0][0],right=points('R')[0][0];
+        for (const [side,indices] of [['H',[2,3]],['F',[3,4]]]) {
+          const edge=indices.map(i=>points(side)[i][0]).sort((a,b)=>a-b);
+          assert.ok(Math.abs(edge[0]-left)<1e-6 && Math.abs(edge[1]-right)<1e-6);
+        }
+      }
+    }
+  }
+});

@@ -89,6 +89,22 @@
       top('F_FT', .60, .80, -90);
       tuck('F_FT', 'FT1', 20);
     }
-    return root.BoxFold.rig(layer, 'H', angles, 'wall');
+    const faces=root.BoxFold.rig(layer, 'H', angles, 'wall');
+    if (id==='10002003'||id==='102610') {
+      for (const [i,face] of faces.entries()) {
+        const bottom=face.name==='FB1';
+        if (!bottom && face.name!==(id==='10002003'?'HT1':'FT1')) continue;
+        // Keep full extruded caps when the tongue fits without flexing.
+        const length=layer.faces[i].h;
+        if (id==='102610' && length*length<=4.5*dims.W) continue;
+        const front=!bottom && id==='10002003';
+        const wall=faces.find(f=>f.name===(front?'F':'H')).points;
+        const ys=wall.map(p=>p[1]);
+        const rim=bottom?Math.min(...ys):Math.max(...ys);
+        const hinge=bottom?(id==='10002003'?'F_FB2':'F_FB'):(front?'H_HT2':'F_FT');
+        root.BoxFold.guideTongue(face,length,rim,wall[0][2],Math.abs(angles[hinge])/90,bottom);
+      }
+    }
+    return faces;
   };
 })(globalThis);
