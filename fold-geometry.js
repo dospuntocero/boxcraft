@@ -474,7 +474,7 @@
     ['BoxFoldFood', ['12109002','180320','15030101','180370']],
     ['BoxFoldSpecial', ['187000','188060']],
     ['BoxFoldRigid', ['366010']],
-    ['BoxFoldSleeve', ['funda']]
+    ['BoxFoldSleeve', ['funda','220041']]
   ].flatMap(([module, ids]) => ids.map(id => [id,module])));
 
   function supports(id) {
@@ -482,7 +482,21 @@
     return SUPPORTED.has(id) || (extensions.has(id) && typeof root[extensions.get(id)] === 'function');
   }
 
+  // These wall rigs all close against the left edge of H, with +X inside.
+  // Preserve the common crease for the rig and UVs. Move only the rendered
+  // tab by one sheet plus a small clearance before the last wall arrives.
+  const sideSeams = new Set([...SUPPORTED,'112047','112310','10002003','102610']);
   function build(id, layer, dims, progress, lid) {
+    const faces = fold(id, layer, dims, progress, lid);
+    if (sideSeams.has(String(id))) {
+      const tab = faces.find(f => f.name === 'HL');
+      const inset = 1.1 * (layer.thickness ?? .5) * phase(progress ?? 1, .18, .32);
+      if (tab) tab.renderOffset = [inset, 0, 0];
+    }
+    return faces;
+  }
+
+  function fold(id, layer, dims, progress, lid) {
     id = String(id);
     progress = level(progress, 'progress', 1);
     lid = level(lid, 'lid', 0);

@@ -29,7 +29,7 @@ function createFoldControls(state, notify) {
   }
   // Camera azimuth, elevation and initial opening match the catalog poses.
   const views = {
-    '200010': [.37,.16,31], '102010': [.32,.22,100], '150010': [.42,.26,100],
+    '220041': [.51,.28,0], '200010': [.37,.16,31], '102010': [.32,.22,100], '150010': [.42,.26,100],
     '112047': [.56,.28,0], '12109002': [.47,.31,0], '112310': [.32,.24,0],
     '10001006': [.51,.22,100], '10002003': [.22,.16,0],
     '180370': [.52,.26,0], '180320': [2.16,.47,0], '15030101': [.42,.29,62],
@@ -82,7 +82,8 @@ function createFoldControls(state, notify) {
     get('flatView').setAttribute('aria-pressed', String(!active));
     get('foldView').setAttribute('aria-pressed', String(active));
     get('viewport').hidden = active;
-    get('foldStage').hidden = get('foldBar').hidden = !active;
+    get('foldStage').hidden = !active;
+    get('foldBar').hidden = !active;
     document.querySelector('.rail-bottom span:last-child').textContent = active ? '3D' : '2D';
     get('layerPanel').classList.remove('floating');
     get('toggleLayers').setAttribute('aria-expanded', 'false');
@@ -92,7 +93,7 @@ function createFoldControls(state, notify) {
     }
     if (!viewer) {
       try {
-        loading ??= import('./fold-view.js?v=7').then(module => module.createViewer(canvas));
+        loading ??= import('./fold-view.js?v=20261226-2').then(module => module.createViewer(canvas));
         viewer = await loading;
         get('foldLoading').hidden = true;
       } catch (error) {
@@ -109,7 +110,9 @@ function createFoldControls(state, notify) {
     const warning = get('foldFit');
     const {dims,layer,selected} = state;
     let note = '';
-    if (model === '188060' && dims.W > 2 * layer.faces.find(f=>f.name==='BR').w + 1e-9) {
+    if (model === '220041') {
+      note = I18n.t('Vista 3D ilustrativa. El plegado del fondo requiere una muestra física.');
+    } else if (model === '188060' && dims.W > 2 * layer.faces.find(f=>f.name==='BR').w + 1e-9) {
       note = I18n.t('Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.');
     } else if (model === '12109002' && BoxFoldFoodFit(layer).limit < 1) {
       note = I18n.t('El asa no encaja con estas medidas. Ajusta la longitud o la altura.');
@@ -129,7 +132,8 @@ function createFoldControls(state, notify) {
     const id = state.selected.id;
     if (model !== id) {
       model = id;
-      lid.closest('label').hidden = id === '180370' || id === 'funda';
+      get('foldBar').hidden = !active;
+      lid.closest('label').hidden = id === '180370' || id === 'funda' || id === '220041';
       stop();
       get('viewModes').hidden = !supports(id);
       area.querySelector('.mode-badge').hidden = supports(id);

@@ -168191,5 +168191,34 @@
     "physicalProfiles": [],
     "samples": [],
     "geometryStatus": "experimental"
+  },
+  "220041": {
+    "originalMaterialId": 108,
+    "originalThickness": 0.26,
+    "observedThicknessLimits": [
+      0.26,
+      0.26
+    ],
+    "verifiedThicknessRange": [
+      0.26,
+      0.26
+    ],
+    "onlyManufacturing": true,
+    "offsets": {
+      "inner": {
+        "L": 0,
+        "W": 0,
+        "H": 0
+      },
+      "outer": {
+        "L": 0,
+        "W": 0,
+        "H": 0
+      }
+    },
+    "physicalProfiles": [],
+    "samples": [],
+    "geometryStatus": "experimental",
+    "blockedReason": "Modelo de referencia experimental. Verifica el prototipo antes de fabricar."
   }
 }

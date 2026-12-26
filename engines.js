@@ -27,6 +27,7 @@
       const {totalX,totalY}=longLockSize(model,dims);
       return [totalX,totalY];
     }
+    if(model.engine==='bag220041')return [2*dims.L+2*dims.W+20,dims.H+.75*dims.W];
     if(model.engine==='sleeve')return [2*dims.L+2*dims.W+13,dims.H];
     if(model.engine==='pillow187000')return [dims.L+dims.H,(dims.W>=100?18:15)+2*dims.W];
     if(model.engine==='compiled'){const layer=buildCompiled(model,dims);return [layer.totalX,layer.totalY];}
@@ -57,6 +58,42 @@
     const seamX=x-glue;
     const cuts=[{mtd:'M',x:0,y:0},{mtd:'L',x:seamX,y:0},{mtd:'L',x,y:chamfer},{mtd:'L',x,y:H-chamfer},{mtd:'L',x:seamX,y:H},{mtd:'L',x:0,y:H},{mtd:'Z'}];
     return {faces,folds,cuts,holes:[],thickness,totalX:x,totalY:H,bleedline:0};
+  }
+  // 220041 · bolsa kraft de una pieza con fuelles y dos asas troqueladas.
+  // Diseño local inspirado en la estructura visible; no es una réplica de Pacdora.
+  function buildBag220041({L,W,H}){
+    const thickness=.26, glue=20, bottom=.75*W, width=2*(L+W)+glue;
+    const sizes=[L,W,L,W,glue], faces=[], folds=[], holes=[];
+    const M=(x,y)=>({mtd:'M',x,y}), P=(x,y)=>({mtd:'L',x,y}), Z={mtd:'Z'};
+    const rectangle=(x,y,w,h)=>[M(x,y),P(x+w,y),P(x+w,y+h),P(x,y+h),Z];
+    const crease=(name,x1,y1,x2,y2)=>folds.push({name,x1,y1,x2,y2});
+    // El asa tiene arco y base plana; márgenes de papel a ambos lados.
+    // Las dos aberturas son idénticas y se centran en los paneles largos.
+    const rx=Math.min(40,(L-40)/2), top=Math.min(25,H/6), ry=Math.min(20,rx/2);
+    const handle=c=>[M(c-rx,top+ry),{mtd:'A',rx,ry,ang:0,arc:0,dir:1,x:c+rx,y:top+ry},P(c+rx*.92,top+ry+15),P(c-rx*.92,top+ry+15),Z];
+    let x=0;
+    for(let i=0;i<sizes.length;i++){
+      const w=sizes[i],name='P'+i,base='B'+i;
+      const ring=i===0||i===2?[handle(x+w/2)]:[];
+      holes.push(...ring);
+      faces.push({name,x,y:0,w,h:H,dlist:rectangle(x,0,w,H),holes:ring});
+      faces.push({name:base,x,y:H,w,h:bottom,dlist:rectangle(x,H,w,bottom),holes:[]});
+      if(i){crease('P'+(i-1)+'_'+name,x,0,x,H);crease('x',x,H,x,H+bottom);}
+      crease(name+'_'+base,x,H,x+w,H);
+      if(i===1||i===3){
+        const mid=x+w/2;
+        crease('x',mid,0,mid,H+bottom);
+        crease('x',x,H,mid,H-w/2);
+        crease('x',mid,H-w/2,x+w,H);
+        crease('x',x,H-w/2,x+w,H-w/2);
+      }else if(i===0||i===2){
+        crease('x',x,H,x+bottom,H+bottom);
+        crease('x',x+w,H,x+w-bottom,H+bottom);
+        crease('x',x,H-W/2,x+w,H-W/2);
+      }
+      x+=w;
+    }
+    return {faces,folds,cuts:rectangle(0,0,width,H+bottom),holes,thickness,totalX:width,totalY:H+bottom,bleedFromCuts:true};
   }
   // 187000 · pillow box. Local reconstruction derived from the rendered blue cut.
   // Coordinates in mm. The top flap height steps at W=100 (15 -> 18 mm) and the
@@ -505,7 +542,7 @@
       else if(Math.abs(value-model.dims[axis])>1e-8)throw Error(I18n.t("Esta medida se conserva en su valor original."));
     }
     const longLock=longBase(model,dims);
-    let layer=longLock?buildLongLock(model,dims):model.engine==='sleeve'?buildSleeve(dims,physical?.thickness??model.thickness??.5):model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
+    let layer=longLock?buildLongLock(model,dims):model.engine==='bag220041'?buildBag220041(dims):model.engine==='sleeve'?buildSleeve(dims,physical?.thickness??model.thickness??.5):model.engine==='pillow187000'?buildPillow187000(dims):model.engine==='panel188060'?buildPanel188060(model,dims):model.engine==='rigid366010'?buildRigid366010(model,dims,physical):model.engine==='compiled'?buildCompiled(model,dims):clone(model.layer);
     const rule=model.rule;
     if(model.engine==='derived')for(const [path,r] of Object.entries(rule.rules))assign(layer,path,r[0]+rule.axes.reduce((sum,axis,i)=>sum+r[i+1]*(dims[axis]-rule.base[i]),0));
     if(model.engine==='panels'&&rule.recipe==='180320')resizeSandwich(layer,dims);
@@ -612,6 +649,6 @@
     }
     return bounds;
   }
-  root.TroquelEngines={generate,fieldBounds,sheetFit,sheetYield,pillow187000:buildPillow187000,sleeve:buildSleeve,panel188060:buildPanel188060,rigid366010:buildRigid366010,rigid366010Pieces:buildRigid366010Pieces,compiled:buildCompiled};
+  root.TroquelEngines={generate,fieldBounds,sheetFit,sheetYield,pillow187000:buildPillow187000,sleeve:buildSleeve,bag220041:buildBag220041,panel188060:buildPanel188060,rigid366010:buildRigid366010,rigid366010Pieces:buildRigid366010Pieces,compiled:buildCompiled};
   if(typeof module!=='undefined')module.exports=root.TroquelEngines;
 })(globalThis);

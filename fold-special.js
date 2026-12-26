@@ -47,7 +47,7 @@
     const radius = (back.h**2 + dims.H**2) / (4*dims.H);
     const bend = smoothPhase(progress, .12, .67);
     const turn = Math.PI * smoothPhase(progress, .05, .65);
-    const glue = Math.PI * smoothPhase(progress, .54, .74);
+    const glue = Math.PI * smoothPhase(progress, .28, .50);
     // Withdraw the outer flap first. The notched inner leaf can then
     // unfold without passing back through the outer one.
     const outerOpen = smoothPhase(lid, 0, .55);
@@ -67,9 +67,10 @@
           const d = back.y-y;
           // Follow the curved front panel at the glued seam. A flat tongue
           // would float inside the box and cut through the two end flaps.
-          const contact = smoothPhase(progress, .64, .74);
-          const inset = Math.min(1,d) * layer.thickness;
-          const height = -d*Math.sin(glue) - contact * (arcHeight + inset);
+          // Seat the tongue before F closes. Its inside is toward +Y.
+          const contact = smoothPhase(progress, .42, .50);
+          const inset = Math.min(arcHeight, Math.min(1,d) * layer.thickness);
+          const height = -d*Math.sin(glue) - contact * bend * (arcHeight - inset);
           for (const x of [left,end]) points.push([x,height,back.y-d*Math.cos(glue)]);
           continue;
         }
@@ -115,6 +116,13 @@
       BT_BTL:side, BT_BTR:-side, TT_TTL:side, TT_TTR:-side,
       BB_BBL:side, BB_BBR:-side, TB_TBL:side, TB_TBR:-side
     });
+
+    // FL lies under TR on the upper left bevel. Follow the bevel normal
+    // as the width changes, including a vertical side at the span limit.
+    const inset = 1.1 * (layer.thickness ?? .5) * smoothPhase(progress,.3,.48);
+    const bevel = Math.asin(Math.min(1, half / run));
+    faces.find(f => f.name === 'FL').renderOffset =
+      [inset*Math.sin(bevel), -inset*Math.cos(bevel), 0];
 
     // Flex the eight gussets as the flaps move independently. Keep both
     // hinges attached and preserve the original contour indices.
