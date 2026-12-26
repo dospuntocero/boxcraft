@@ -34,4 +34,5 @@ def main():
     spec3=importlib.util.spec_from_file_location('acquired188',ROOT.parent/'geometria/modelos/188060/integrar.py');m3=importlib.util.module_from_spec(spec3);spec3.loader.exec_module(m3);m3.main()
     # 366010: caja rígida de cuatro capas.
     spec4=importlib.util.spec_from_file_location('acquired366',ROOT.parent/'geometria/modelos/366010/integrar.py');m4=importlib.util.module_from_spec(spec4);spec4.loader.exec_module(m4);m4.main()
+    spec5=importlib.util.spec_from_file_location('bag220041',ROOT.parent/'geometria/modelos/220041/integrar.py');m5=importlib.util.module_from_spec(spec5);spec5.loader.exec_module(m5);m5.main()
 if __name__=='__main__':main()

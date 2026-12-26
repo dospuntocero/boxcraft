@@ -1,5 +1,14 @@
 globalThis.TallerLocales=globalThis.TallerLocales||{};
 globalThis.TallerLocales.es={
+  "Subir gráfica": "Subir gráfica",
+  "o arrastra un PNG, PDF o AI": "o arrastra un PNG, PDF o AI",
+  "Ajuste de gráfica": "Ajuste de gráfica",
+  "Cubrir": "Cubrir",
+  "Encajar": "Encajar",
+  "Estirar": "Estirar",
+  "Quitar gráfica": "Quitar gráfica",
+  "Vista previa de la primera página.": "Vista previa de la primera página.",
+  "Usa un PNG, PDF sin contraseña o AI guardado con compatibilidad PDF.": "Usa un PNG, PDF sin contraseña o AI guardado con compatibilidad PDF.",
   "Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.": "Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.",
   "La tapa no coincide con la base. Prueba una anchura de {width} mm.": "La tapa no coincide con la base. Prueba una anchura de {width} mm.",
   "El asa no encaja con estas medidas. Ajusta la longitud o la altura.": "El asa no encaja con estas medidas. Ajusta la longitud o la altura.",
@@ -308,3 +317,6 @@ Object.assign(globalThis.TallerLocales.es,{"Fondo encajable experimental. Compru
 Object.assign(globalThis.TallerLocales.es,{"Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar.": "Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar."});
 
 Object.assign(globalThis.TallerLocales.es,{"La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo.":"La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo.","Modelo de referencia experimental. Verifica el prototipo antes de fabricar.":"Modelo de referencia experimental. Verifica el prototipo antes de fabricar.","Funda abierta":"Funda abierta"});
+
+Object.assign(globalThis.TallerLocales.es,{"Bolsa con asas recortadas":"Bolsa con asas recortadas"});
+Object.assign(globalThis.TallerLocales.es,{"Vista 3D ilustrativa. El plegado del fondo requiere una muestra física.":"Vista 3D ilustrativa. El plegado del fondo requiere una muestra física."});

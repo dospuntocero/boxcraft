@@ -105,6 +105,33 @@ export function makePanel(face, thickness, materials, outline, flatFace) {
   return {mesh, a, b};
 }
 
+// Recover sheet coordinates from the zero pose, including interpolated
+// vertices on flexible panels. Rigid mesh vertices use the panel's local frame.
+export function mapArtwork(panel, flat, layer, offset) {
+  const {mesh, a, b, update} = panel;
+  const geometry = mesh.geometry;
+  const pos = geometry.attributes.position;
+  const frame = update ? null : panelFrame(flat.points, a, b);
+  const uv = new T.BufferAttribute(new Float32Array(pos.count * 2), 2);
+  const point = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    if (update) point.fromArray(flat.points[i]);
+    else point.set(pos.getX(i), pos.getY(i), 0).applyMatrix4(frame);
+    const x = point.x + offset.x;
+    const y = offset.horizontal ? point.z : offset.y - point.y;
+    uv.setXY(i, x / layer.totalX, 1 - y / layer.totalY);
+  }
+  geometry.setAttribute('uv', uv);
+}
+
+export function sheetOffset(flat, layer) {
+  const horizontal = flat.every(face => face.points.every(p => Math.abs(p[1]) < 1e-5));
+  if (horizontal) return {horizontal, x:0};
+  const [x,y] = BoxFold.pathPoints(layer.faces[0].dlist)[0];
+  const origin = flat[0].points[0];
+  return {horizontal, x:x-origin[0], y:y+origin[1]};
+}
+
 export function createViewer(canvas) {
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -130,23 +157,62 @@ export function createViewer(canvas) {
   const materials = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial(), new T.MeshLambertMaterial({color:0xc6a47b})];
   const curvedMaterial = new T.MeshLambertMaterial({side:T.DoubleSide});
   const boardMaterials = [new T.MeshLambertMaterial({color:0xc8c3b8}), materials[1]];
+  // A single curved mesh can expose both sides. Print only where the UV
+  // axes read frontwards on screen, regardless of triangle winding.
+  for (const surface of [materials[0], curvedMaterial, boardMaterials[0]]) {
+    surface.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+          vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv);
+          vec4 ink = texture2D(map, vMapUv);
+          bool printed = dx.x * dy.y > dx.y * dy.x;
+          // Measure the incident light on neutral white, independent of stock.
+          if (printed) diffuseColor.rgb = vec3(1.0);
+        #endif
+      `).replace('#include <opaque_fragment>', `
+        #ifdef USE_MAP
+          if (printed) {
+            // Preserve hue and limit shading to 14% in linear RGB.
+            float light = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+            float shade = mix(0.86, 1.0, smoothstep(0.45, 0.95, light));
+            outgoingLight = ink.rgb * shade;
+          }
+        #endif
+        #include <opaque_fragment>
+      `);
+    };
+  }
   const outline = new T.LineBasicMaterial({color:0x4d3823, transparent:true, opacity:.28, depthWrite:false});
   for (const material of materials) {
     material.polygonOffset = true;
     material.polygonOffsetFactor = 1;
     material.polygonOffsetUnits = 1;
   }
-  let panels = [], layer, lastProgress, lastLid, width, height;
+  let panels = [], artwork, layer, lastProgress, lastLid, width, height;
   const bounds = new T.Box3();
   function assemble(state, progress, lid) {
     const faces = BoxFold.build(state.selected.id, state.layer, state.dims, progress, lid);
-    if (layer !== state.layer) {
+    if (layer !== state.layer || artwork !== state.artwork) {
+      if (artwork !== state.artwork) {
+        materials[0].map?.dispose();
+        artwork = state.artwork;
+        const texture = artwork ? new T.CanvasTexture(artwork) : null;
+        if (texture) {
+          texture.colorSpace = T.SRGBColorSpace;
+          texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        }
+        for (const surface of [materials[0], curvedMaterial, boardMaterials[0]]) {
+          surface.map = texture;
+          surface.needsUpdate = true;
+        }
+      }
       const material = state.materials.find(m => m.id === state.physical.materialId);
       const kraft = /kraft|corrugad|corrugat|onda|flute/i.test(material?.group + ' ' + material?.name);
       const original = state.physical.materialId === state.selected.materialCapability.originalMaterialId;
       const id = state.selected.id;
       const lined = original && ['150010','102010','110060','102610'].includes(id);
-      const flat = lined ? BoxFold.build(id, state.layer, state.dims, 0, 0) : null;
+      const flat = lined || artwork ? BoxFold.build(id, state.layer, state.dims, 0, 0) : null;
+      const offset = artwork && sheetOffset(flat, state.layer);
       const whiteCover = original && (id === '150010' || id === '12109002');
       materials[0].color.set(kraft && !whiteCover ? 0xc69b6b : 0xf8f7f5);
       materials[1].color.set(kraft ? 0x886345 : 0xbab3a7);
@@ -155,31 +221,40 @@ export function createViewer(canvas) {
       for (const {mesh} of panels) mesh.traverse(object => object.geometry.dispose());
       panels = faces.map((face,i) => {
         const stock = face.triangles || face.panels ? [curvedMaterial] : face.board ? boardMaterials : materials;
-        return makePanel(face, face.thickness ?? state.physical.thickness, stock, outline, flat?.[i]);
+        const panel = makePanel(face, face.thickness ?? state.physical.thickness, stock, outline, lined ? flat[i] : null);
+        if (artwork) mapArtwork(panel, flat[i], state.layer, offset);
+        return panel;
       });
       for (const {mesh} of panels) box.add(mesh);
       layer = state.layer;
     }
     bounds.makeEmpty();
-    faces.forEach(({points}, i) => {
+    faces.forEach(({points,renderOffset}, i) => {
       const {mesh, a, b, update} = panels[i];
-      if (update) update(points);
+      if (update) {
+        update(points);
+        if (renderOffset) mesh.position.fromArray(renderOffset);
+      }
       else {
         mesh.matrix.copy(panelFrame(points, a, b));
+        if (renderOffset) mesh.matrix.setPosition(vector(points[0]).add(vector(renderOffset)));
         mesh.matrixWorldNeedsUpdate = true;
       }
       for (const point of points) bounds.expandByPoint(vector(point));
     });
     const scale = 2 / bounds.getSize(new T.Vector3()).length();
+    // Most folding rigs were authored looking at the inside of the sheet.
+    // Reflect the whole assembly so outside print reads correctly across seams.
     box.scale.setScalar(scale);
-    box.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
+    if (artwork && state.selected.id !== '187000') box.scale.x *= -1;
+    box.position.copy(bounds.getCenter(new T.Vector3())).multiply(box.scale).negate();
     floor.position.y = (bounds.min.y - state.physical.thickness) * scale + box.position.y;
     lastProgress = progress;
     lastLid = lid;
   }
   function draw(state, progress, lid, yaw, pitch, zoom) {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
-    if (layer !== state.layer || progress !== lastProgress || lid !== lastLid) assemble(state, progress, lid);
+    if (layer !== state.layer || artwork !== state.artwork || progress !== lastProgress || lid !== lastLid) assemble(state, progress, lid);
     if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
       width = canvas.clientWidth;
       height = canvas.clientHeight;

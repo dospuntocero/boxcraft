@@ -1,0 +1,9 @@
+# Bolsa de papel con asas recortadas · 220041
+
+Referencia confirmada por Francisco: <https://www.pacdora.com/es/dielines-detail/custom-dimensions-tote-bags-arc-holes-dieline-220041>. El título de esa URL dice 100010, pero su troquel visible es una bolsa con dos aberturas curvas y fuelles. La configuración de referencia muestra frente 220 mm, fuelle 80 mm y alto 280 mm, cartulina kraft 190 g. La vista 3D original no terminó de cargar; no se obtuvieron muestras independientes.
+
+**Diseño paramétrico propio, experimental**. El generador en `editor-troqueles/dist/engines.js` utiliza paneles de 220 × 280, fuelles nominales de 80, pestaña de 20 y fondo de 3/4 del fuelle (60 mm). Las asas son arcos con base plana, centradas, simétricas y separadas de los pliegues. El plano inicial mide 620 × 340 mm sin sangrado. El editor añade 3 mm perimetrales; no sangrado interior en las asas. Los límites de diseño son L 150–300, W 40–100, H 120–450 mm y pliego nominal 700 × 1000 mm. Solo dimensiones de manufactura y kraft de 0,26 mm.
+
+Armado 3D animado desde el plano hasta la bolsa abierta. Se pliega la pestaña, se envuelve el cuerpo, se comprimen y vuelven a abrir los fuelles y se cierra el fondo con las esquinas unidas. Las dos solapas largas terminan de cerrar en secuencia. La flexión de las esquinas es aproximada y las capas superpuestas se representan sin espesor. No simula adhesivo ni resistencia del papel. No hay equivalencia paramétrica demostrada con Pacdora; hace falta prototipo real y prueba de carga antes de fabricar. Icono generado localmente; no hay dependencia remota ni recursos extraídos del sitio de referencia.
+
+`python3 geometria/modelos/220041/integrar.py` incorpora el modelo y el icono. `node --test editor-troqueles/tests/bag220041.test.cjs` verifica geometría, límites y pose 3D. 

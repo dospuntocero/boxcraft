@@ -49,8 +49,8 @@ function checkCreases(model,layer,dims) {
   }
 }
 
-// Curved stock and the hexagonal gussets have dedicated tests.
-for (const model of models.filter(m=>!['187000','188060'].includes(m.id))) {
+// Curved stock, hexagonal gussets and the continuous bag bottom have dedicated tests.
+for (const model of models.filter(m=>!['187000','188060','220041'].includes(m.id))) {
   test(model.id+' joins both sides of every crease throughout assembly',()=>{
     const dims=model.initialDims||model.dims;
     checkCreases(model,engines.generate(model,dims),dims);

@@ -1,5 +1,14 @@
 globalThis.TallerLocales=globalThis.TallerLocales||{};
 globalThis.TallerLocales.en={
+  "Subir gráfica": "Upload artwork",
+  "o arrastra un PNG, PDF o AI": "or drop a PNG, PDF or AI",
+  "Ajuste de gráfica": "Artwork fit",
+  "Cubrir": "Cover",
+  "Encajar": "Contain",
+  "Estirar": "Stretch",
+  "Quitar gráfica": "Remove artwork",
+  "Vista previa de la primera página.": "Previewing the first page.",
+  "Usa un PNG, PDF sin contraseña o AI guardado con compatibilidad PDF.": "Use a PNG, unlocked PDF or AI saved with PDF compatibility.",
   "Las solapas no cierran en plano. Reduce la anchura a 60 mm o menos.": "The flaps cannot close flat. Reduce the width to 60 mm or less.",
   "La tapa no coincide con la base. Prueba una anchura de {width} mm.": "The lid does not line up with the base. Try a width of {width} mm.",
   "El asa no encaja con estas medidas. Ajusta la longitud o la altura.": "The handle does not fit at this size. Adjust the length or height.",
@@ -308,3 +317,6 @@ Object.assign(globalThis.TallerLocales.en,{"Fondo encajable experimental. Compru
 Object.assign(globalThis.TallerLocales.en,{"Perfil experimental de cartulina de 0,42 mm. Comprueba el encaje antes de fabricar.": "Experimental 0.42 mm paperboard profile. Check the fit before production."});
 
 Object.assign(globalThis.TallerLocales.en,{"La funda requiere al menos 10 mm de largo y alto, 13 mm de ancho y un espesor positivo menor que el largo.":"The sleeve needs at least 10 mm in length and height, 13 mm in width, and a positive thickness smaller than its length.","Modelo de referencia experimental. Verifica el prototipo antes de fabricar.":"Experimental reference model. Verify the prototype before production.","Funda abierta":"Open sleeve"});
+
+Object.assign(globalThis.TallerLocales.en,{"Bolsa con asas recortadas":"Paper bag with die-cut handles"});
+Object.assign(globalThis.TallerLocales.en,{"Vista 3D ilustrativa. El plegado del fondo requiere una muestra física.":"Illustrative 3D view. The bottom fold requires a physical prototype."});

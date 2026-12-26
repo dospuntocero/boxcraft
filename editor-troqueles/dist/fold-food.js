@@ -171,7 +171,7 @@
     const body = phase(progress, 0, 0.5);
     const seams = phase(progress, 0.18, 0.7);
     const tabs = phase(progress, 0.62, 0.96);
-    return root.BoxFold.rig(layer, 'HB', {
+    const faces = root.BoxFold.rig(layer, 'HB', {
       // HB and FT make the bottom panel. H and F form the opposing walls.
       // This open sleeve has no hinged lid.
       HB_H: 90 * body,
@@ -185,6 +185,11 @@
       FL_FL1: 1.5 * tabs,
       FR_FR1: 1.5 * tabs
     });
+    // Both adhesive strips start flush at the middle of the tapered sides.
+    const inset = 1.1 * (layer.thickness ?? .35) * phase(progress, .35, .55);
+    faces.find(f => f.name === 'FL1').renderOffset = [inset,0,0];
+    faces.find(f => f.name === 'FR1').renderOffset = [-inset,0,0];
+    return faces;
   }
 
   root.BoxFoldFood = function (id, layer, dims, progress, lid) {

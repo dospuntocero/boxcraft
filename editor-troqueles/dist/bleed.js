@@ -20,9 +20,10 @@
           const length=arc.getTotalLength(),steps=Math.max(1,Math.ceil(length/.1));
           for(let i=1;i<=steps;i++){const p=arc.getPointAtLength(length*i/steps);add(p.x,p.y);}last=c;
         }else if(c.mtd==='Q'){
-          const steps=8;
-          for(let i=1;i<=steps;i++){const t=i/steps,u=1-t;add(u*u*last.x+2*u*t*c.cx+t*t*c.x,u*u*last.y+2*u*t*c.cy+t*t*c.y);}
-          last=c;
+          const curve=document.createElementNS('http://www.w3.org/2000/svg','path');
+          curve.setAttribute('d',`M${last.x} ${last.y} Q${c.cx} ${c.cy} ${c.x} ${c.y}`);
+          const length=curve.getTotalLength(),steps=Math.max(1,Math.ceil(length/.1));
+          for(let i=1;i<=steps;i++){const p=curve.getPointAtLength(length*i/steps);add(p.x,p.y);}last=c;
         }else if(c.mtd==='Z')finish();
       }
       finish();
